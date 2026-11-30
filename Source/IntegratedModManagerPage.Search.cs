@@ -129,6 +129,15 @@ namespace Lilly.IntegratedModManager
                     filtersChanged |= DrawFilterCheckbox(ref filterNoFolder, filterLabels[11],
                         new Rect(filterX, rect.y, filterWidths[11], checkboxHeight));
                     filterX += filterWidths[11] + gap;
+                    filtersChanged |= DrawFilterCheckbox(ref filterHarmonyPatch, filterLabels[12],
+                        new Rect(filterX, rect.y, filterWidths[12], checkboxHeight));
+                    filterX += filterWidths[12] + gap;
+                    filtersChanged |= DrawFilterCheckbox(ref filterXmlPatch, filterLabels[13],
+                        new Rect(filterX, rect.y, filterWidths[13], checkboxHeight));
+                    filterX += filterWidths[13] + gap;
+                    filtersChanged |= DrawFilterCheckbox(ref filterAddsDefs, filterLabels[14],
+                        new Rect(filterX, rect.y, filterWidths[14], checkboxHeight));
+                    filterX += filterWidths[14] + gap;
         
                     bool priorFilterUseAnd = filterUseAnd;
                     if (Widgets.RadioButtonLabeled(new Rect(filterX, rect.y, andWidth, checkboxHeight),
