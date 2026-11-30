@@ -61,6 +61,8 @@ namespace Lilly.IntegratedModManager
                         if (field != null) value = field.GetValue(mod);
                     }
                     string path = value as string;
+                    DirectoryInfo directory = value as DirectoryInfo;
+                    if (directory != null) path = directory.FullName;
                     if (!path.NullOrEmpty() && Directory.Exists(path)) return path;
                 }
                 catch { }
@@ -98,29 +100,30 @@ namespace Lilly.IntegratedModManager
                 catch { }
             }
 
-            string patches = Path.Combine(root, "Patches");
-            if (Directory.Exists(patches))
+            try
             {
-                try
+                // 1.7 등 버전별 로드 폴더 안에 있는 Patches/Defs도 함께 검사한다.
+                string[] patchDirectories = Directory.GetDirectories(root, "Patches", SearchOption.AllDirectories);
+                for (int d = 0; d < patchDirectories.Length && !result.XmlPatch; d++)
                 {
-                    string[] xmlFiles = Directory.GetFiles(patches, "*.xml", SearchOption.AllDirectories);
+                    string[] xmlFiles = Directory.GetFiles(patchDirectories[d], "*.xml", SearchOption.AllDirectories);
                     for (int i = 0; i < xmlFiles.Length && !result.XmlPatch; i++)
                         result.XmlPatch = ContainsPatchOperation(xmlFiles[i]);
                 }
-                catch { }
             }
+            catch { }
 
-            string defs = Path.Combine(root, "Defs");
-            if (Directory.Exists(defs))
+            try
             {
-                try
+                string[] defDirectories = Directory.GetDirectories(root, "Defs", SearchOption.AllDirectories);
+                for (int d = 0; d < defDirectories.Length && !result.Defs; d++)
                 {
-                    string[] xmlFiles = Directory.GetFiles(defs, "*.xml", SearchOption.AllDirectories);
+                    string[] xmlFiles = Directory.GetFiles(defDirectories[d], "*.xml", SearchOption.AllDirectories);
                     for (int i = 0; i < xmlFiles.Length && !result.Defs; i++)
                         result.Defs = ContainsDefDefinition(xmlFiles[i]);
                 }
-                catch { }
             }
+            catch { }
             return result;
         }
 
