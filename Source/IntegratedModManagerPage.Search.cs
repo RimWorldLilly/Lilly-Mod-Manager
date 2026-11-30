@@ -45,7 +45,10 @@ namespace Lilly.IntegratedModManager
                         ManagerTranslation.Get("LMM_0178"),
                         ManagerTranslation.Get("LMM_0179"),
                         ManagerTranslation.Get("LMM_0180"),
-                        ManagerTranslation.Get("LMM_0181")
+                        ManagerTranslation.Get("LMM_0181"),
+                        "하모니",
+                        "XML 패치",
+                        "Def 추가"
                     };
                     // CheckboxLabeled의 체크 표시 영역과 텍스트 여백을 충분히 확보한다.
                     float[] filterWidths = filterLabels
