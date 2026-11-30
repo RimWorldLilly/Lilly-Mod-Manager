@@ -446,7 +446,8 @@ namespace Lilly.IntegratedModManager
                     return filterActive || filterInactive || filterSubscribed ||
                         filterUntagged || filterUncategorized || filterLoadOrderIssue ||
                         filterMissingRequired || filterVersionMismatch || filterLocal ||
-                        filterWorkshop || filterOfficial || filterNoFolder;
+                        filterWorkshop || filterOfficial || filterNoFolder ||
+                        filterHarmonyPatch || filterXmlPatch || filterAddsDefs;
                 }
         
         private bool MatchesFilter(ModMetaData mod)
@@ -532,6 +533,24 @@ namespace Lilly.IntegratedModManager
                     {
                         selectedCount++;
                         if (!IsAssignedToAnyCategoryFolder(mod.PackageId)) matchedCount++;
+                        else if (filterUseAnd) return false;
+                    }
+                    if (filterHarmonyPatch)
+                    {
+                        selectedCount++;
+                        if (ModContentFilter.HasHarmonyPatch(mod)) matchedCount++;
+                        else if (filterUseAnd) return false;
+                    }
+                    if (filterXmlPatch)
+                    {
+                        selectedCount++;
+                        if (ModContentFilter.HasXmlPatch(mod)) matchedCount++;
+                        else if (filterUseAnd) return false;
+                    }
+                    if (filterAddsDefs)
+                    {
+                        selectedCount++;
+                        if (ModContentFilter.AddsDefs(mod)) matchedCount++;
                         else if (filterUseAnd) return false;
                     }
         
