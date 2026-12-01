@@ -760,7 +760,7 @@ namespace Lilly.IntegratedModManager
                                     StringComparison.OrdinalIgnoreCase))
                             {
                                 if (settings.AutoTagUpdatedMods)
-                                    changed |= AddAutomaticTag(state, "auto-updated", "변경됨");
+                                    changed |= AddAutomaticTag(state, "auto-updated", "업데이트");
                                 changed = true;
                             }
         
