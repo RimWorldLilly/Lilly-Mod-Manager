@@ -162,6 +162,29 @@ namespace Lilly.IntegratedModManager
             if (!BackupCurrentModList())
                 return;
 
+            HashSet<string> beforeActive = new HashSet<string>(
+                ModsConfig.ActiveModsInLoadOrder
+                    .Where(mod => mod != null && !mod.PackageId.NullOrEmpty())
+                    .Select(mod => mod.PackageId),
+                StringComparer.OrdinalIgnoreCase);
+            HashSet<string> afterActive = new HashSet<string>(
+                activePackageIds ?? new List<string>(),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (string packageId in beforeActive)
+            {
+                if (afterActive.Contains(packageId))
+                    continue;
+                AddAutomaticTag(FindModState(packageId), "auto-change-removed", "변경 제거");
+            }
+
+            foreach (string packageId in afterActive)
+            {
+                if (beforeActive.Contains(packageId))
+                    continue;
+                AddAutomaticTag(FindModState(packageId), "auto-change-added", "변경 추가");
+            }
+
             ModsConfig.SetActiveToList(activePackageIds);
             ModsConfig.Save();
             settings.Categories = categories.Select(category => category.Copy()).ToList();
