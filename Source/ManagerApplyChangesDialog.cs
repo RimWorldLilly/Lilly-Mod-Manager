@@ -162,8 +162,10 @@ namespace Lilly.IntegratedModManager
                     string.Format(ManagerTranslation.Get("LMM_0216"),
                         addedCount, removedCount, movedIds.Count));
 
+                DrawNavigationButtons(rect.width);
+
                 const float gap = 12f;
-                const float top = 62f;
+                const float top = 100f;
                 const float footer = 70f;
                 float width = (rect.width - gap) * 0.5f;
                 float height = Mathf.Max(100f, rect.height - top - footer);
@@ -246,6 +248,73 @@ namespace Lilly.IntegratedModManager
                 Text.Font = oldFont;
                 Text.Anchor = oldAnchor;
             }
+        }
+
+        private void DrawNavigationButtons(float width)
+        {
+            const float gap = 6f;
+            const float y = 58f;
+            float buttonWidth = (width - gap * 4f) / 5f;
+            float x = 0f;
+
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "이전 차이", -1);
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 차이", 0);
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 추가", 1);
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 삭제", 2);
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 순서 차이", 3);
+        }
+
+        private void DrawNavigationButton(
+            ref float x, float width, float gap, float y, string label, int kind)
+        {
+            if (Widgets.ButtonText(new Rect(x, y, width, 28f), label))
+                NavigateToDifference(kind);
+            x += width + gap;
+        }
+
+        private void NavigateToDifference(int kind)
+        {
+            IList<string> ids = kind == 2 ? beforeIds : afterIds;
+            HashSet<string> targets = kind == 1 ? addedIds
+                : kind == 2 ? removedIds
+                : kind == 3 ? movedIds
+                : new HashSet<string>(addedIds.Concat(removedIds).Concat(movedIds),
+                    StringComparer.OrdinalIgnoreCase);
+            if (targets.Count == 0)
+                return;
+
+            int current = -1;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (!targets.Contains(ids[i]))
+                    continue;
+                current = i;
+                break;
+            }
+
+            int target = current;
+            if (kind == -1)
+            {
+                for (int i = ids.Count - 1; i >= 0; i--)
+                    if (targets.Contains(ids[i])) { target = i; break; }
+            }
+            else
+            {
+                for (int i = Math.Max(0, current + 1); i < ids.Count; i++)
+                    if (targets.Contains(ids[i])) { target = i; break; }
+                if (target == current)
+                    for (int i = 0; i < ids.Count; i++)
+                        if (targets.Contains(ids[i])) { target = i; break; }
+            }
+
+            int scrollIndex = kind == 2 ? 0 : 1;
+            float viewportHeight = Mathf.Max(40f, (InitialSize.y - 100f - 70f) * 0.5f - 36f);
+            float contentHeight = Mathf.Max(viewportHeight, ids.Count * RowHeight);
+            float maxScroll = Mathf.Max(0f, contentHeight - viewportHeight);
+            Vector2 position = scroll[scrollIndex];
+            position.y = Mathf.Clamp(target * RowHeight - (viewportHeight - RowHeight) * 0.5f,
+                0f, maxScroll);
+            scroll[scrollIndex] = position;
         }
 
         private void DrawColumn(
