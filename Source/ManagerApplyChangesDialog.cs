@@ -65,6 +65,7 @@ namespace Lilly.IntegratedModManager
         private readonly int addedCount;
         private readonly int removedCount;
         private readonly Vector2[] scroll = new Vector2[2];
+        private readonly int[] navigationCursors = { -1, -1, -1, -1 };
 
         public override Vector2 InitialSize
         {
@@ -252,15 +253,18 @@ namespace Lilly.IntegratedModManager
 
         private void DrawNavigationButtons(float width)
         {
-            const float gap = 6f;
+            const float gap = 4f;
             const float y = 58f;
-            float buttonWidth = (width - gap * 4f) / 5f;
+            float buttonWidth = (width - gap * 6f) / 7f;
             float x = 0f;
 
             DrawNavigationButton(ref x, buttonWidth, gap, y, "이전 차이", -1);
             DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 차이", 0);
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "이전 추가", -2);
             DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 추가", 1);
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "이전 삭제", -3);
             DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 삭제", 2);
+            DrawNavigationButton(ref x, buttonWidth, gap, y, "이전 순서 차이", -4);
             DrawNavigationButton(ref x, buttonWidth, gap, y, "다음 순서 차이", 3);
         }
 
@@ -274,36 +278,49 @@ namespace Lilly.IntegratedModManager
 
         private void NavigateToDifference(int kind)
         {
-            IList<string> ids = kind == 2 ? beforeIds : afterIds;
-            HashSet<string> targets = kind == 1 ? addedIds
-                : kind == 2 ? removedIds
-                : kind == 3 ? movedIds
-                : new HashSet<string>(addedIds.Concat(removedIds).Concat(movedIds),
-                    StringComparer.OrdinalIgnoreCase);
-            if (targets.Count == 0)
+            bool previous = kind < 0;
+            int category = previous ? -kind - 1 : kind;
+            if (category < 0 || category > 3)
                 return;
 
-            int scrollIndex = kind == 2 ? 0 : 1;
-            int current = Mathf.FloorToInt(scroll[scrollIndex].y / RowHeight);
+            IList<string> ids = category == 2 ? beforeIds : afterIds;
+            HashSet<string> targets = category == 1 ? addedIds
+                : category == 2 ? removedIds
+                : category == 3 ? movedIds
+                : new HashSet<string>(addedIds.Concat(removedIds).Concat(movedIds),
+                    StringComparer.OrdinalIgnoreCase);
+            if (targets.Count == 0 || ids.Count == 0)
+                return;
+
+            int scrollIndex = category == 2 ? 0 : 1;
+            int cursor = navigationCursors[category];
             int target = -1;
-            if (kind == -1)
+
+            // 첫 탐색은 목록의 첫 항목부터 시작한다. 이후에는 직전 탐색 위치를 기준으로
+            // 진행하므로 가운데로 스크롤한 위치에 따라 대상이 건너뛰거나 반복되지 않는다.
+            if (previous)
             {
-                for (int i = Math.Min(current - 1, ids.Count - 1); i >= 0; i--)
+                int start = cursor < 0 ? ids.Count - 1 : cursor - 1;
+                for (int i = start; i >= 0; i--)
                     if (targets.Contains(ids[i])) { target = i; break; }
                 if (target < 0)
-                    for (int i = ids.Count - 1; i >= 0; i--)
+                    for (int i = ids.Count - 1; i > cursor; i--)
                         if (targets.Contains(ids[i])) { target = i; break; }
             }
             else
             {
-                for (int i = Math.Max(0, current + 1); i < ids.Count; i++)
+                int start = cursor < 0 ? 0 : cursor + 1;
+                for (int i = start; i < ids.Count; i++)
                     if (targets.Contains(ids[i])) { target = i; break; }
                 if (target < 0)
-                    for (int i = 0; i < ids.Count; i++)
+                    for (int i = 0; i < start && i < ids.Count; i++)
                         if (targets.Contains(ids[i])) { target = i; break; }
             }
+
             if (target < 0)
                 return;
+            navigationCursors[category] = target;
+
             float viewportHeight = Mathf.Max(40f, (InitialSize.y - 100f - 70f) * 0.5f - 36f);
             float contentHeight = Mathf.Max(viewportHeight, ids.Count * RowHeight);
             float maxScroll = Mathf.Max(0f, contentHeight - viewportHeight);
