@@ -296,7 +296,7 @@ namespace Lilly.IntegratedModManager
             }
             else
             {
-                for (int i = Math.Max(0, current + 1); i < ids.Count; i--)
+                for (int i = Math.Max(0, current + 1); i < ids.Count; i++)
                     if (targets.Contains(ids[i])) { target = i; break; }
                 if (target < 0)
                     for (int i = 0; i < ids.Count; i++)
