@@ -65,7 +65,6 @@ namespace Lilly.IntegratedModManager
         private readonly int addedCount;
         private readonly int removedCount;
         private readonly Vector2[] scroll = new Vector2[2];
-        private readonly int[] navigationCursors = { -1, -1, -1, -1 };
 
         public override Vector2 InitialSize
         {
@@ -293,35 +292,36 @@ namespace Lilly.IntegratedModManager
                 return;
 
             int scrollIndex = category == 2 ? 0 : 1;
-            int cursor = navigationCursors[category];
+            float viewportHeight = Mathf.Max(40f, (InitialSize.y - 100f - 70f) * 0.5f - 36f);
+            float currentScroll = scroll[scrollIndex].y;
+
+            // 탐색 커서를 별도로 저장하지 않고 현재 스크롤 위치에서 시작한다.
+            // 사용자가 목록을 직접 스크롤한 뒤에도 이전/다음 탐색이 화면 위치를 따른다.
+            int anchorIndex = Mathf.Clamp(
+                Mathf.FloorToInt((currentScroll + viewportHeight * 0.5f) / RowHeight),
+                0, ids.Count - 1);
             int target = -1;
 
-            // 첫 탐색은 목록의 첫 항목부터 시작한다. 이후에는 직전 탐색 위치를 기준으로
-            // 진행하므로 가운데로 스크롤한 위치에 따라 대상이 건너뛰거나 반복되지 않는다.
             if (previous)
             {
-                int start = cursor < 0 ? ids.Count - 1 : cursor - 1;
-                for (int i = start; i >= 0; i--)
+                for (int i = anchorIndex - 1; i >= 0; i--)
                     if (targets.Contains(ids[i])) { target = i; break; }
                 if (target < 0)
-                    for (int i = ids.Count - 1; i > cursor; i--)
+                    for (int i = ids.Count - 1; i > anchorIndex; i--)
                         if (targets.Contains(ids[i])) { target = i; break; }
             }
             else
             {
-                int start = cursor < 0 ? 0 : cursor + 1;
-                for (int i = start; i < ids.Count; i++)
+                for (int i = anchorIndex + 1; i < ids.Count; i++)
                     if (targets.Contains(ids[i])) { target = i; break; }
                 if (target < 0)
-                    for (int i = 0; i < start && i < ids.Count; i++)
+                    for (int i = 0; i < anchorIndex; i++)
                         if (targets.Contains(ids[i])) { target = i; break; }
             }
 
             if (target < 0)
                 return;
-            navigationCursors[category] = target;
 
-            float viewportHeight = Mathf.Max(40f, (InitialSize.y - 100f - 70f) * 0.5f - 36f);
             float contentHeight = Mathf.Max(viewportHeight, ids.Count * RowHeight);
             float maxScroll = Mathf.Max(0f, contentHeight - viewportHeight);
             Vector2 position = scroll[scrollIndex];
