@@ -255,7 +255,7 @@ namespace Lilly.IntegratedModManager
         {
             const float gap = 4f;
             const float y = 58f;
-            float buttonWidth = (width - gap * 6f) / 7f;
+            float buttonWidth = (width - gap * 7f) / 8f;
             float x = 0f;
 
             DrawNavigationButton(ref x, buttonWidth, gap, y, "이전 차이", -1);
