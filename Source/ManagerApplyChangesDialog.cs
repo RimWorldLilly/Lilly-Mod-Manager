@@ -283,31 +283,27 @@ namespace Lilly.IntegratedModManager
             if (targets.Count == 0)
                 return;
 
-            int current = -1;
-            for (int i = 0; i < ids.Count; i++)
-            {
-                if (!targets.Contains(ids[i]))
-                    continue;
-                current = i;
-                break;
-            }
-
-            int target = current;
+            int scrollIndex = kind == 2 ? 0 : 1;
+            int current = Mathf.FloorToInt(scroll[scrollIndex].y / RowHeight);
+            int target = -1;
             if (kind == -1)
             {
-                for (int i = ids.Count - 1; i >= 0; i--)
+                for (int i = Math.Min(current - 1, ids.Count - 1); i >= 0; i--)
                     if (targets.Contains(ids[i])) { target = i; break; }
+                if (target < 0)
+                    for (int i = ids.Count - 1; i >= 0; i--)
+                        if (targets.Contains(ids[i])) { target = i; break; }
             }
             else
             {
-                for (int i = Math.Max(0, current + 1); i < ids.Count; i++)
+                for (int i = Math.Max(0, current + 1); i < ids.Count; i--)
                     if (targets.Contains(ids[i])) { target = i; break; }
-                if (target == current)
+                if (target < 0)
                     for (int i = 0; i < ids.Count; i++)
                         if (targets.Contains(ids[i])) { target = i; break; }
             }
-
-            int scrollIndex = kind == 2 ? 0 : 1;
+            if (target < 0)
+                return;
             float viewportHeight = Mathf.Max(40f, (InitialSize.y - 100f - 70f) * 0.5f - 36f);
             float contentHeight = Mathf.Max(viewportHeight, ids.Count * RowHeight);
             float maxScroll = Mathf.Max(0f, contentHeight - viewportHeight);
