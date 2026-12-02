@@ -695,6 +695,14 @@ namespace Lilly.IntegratedModManager
                     }
                 }
         
+                    // 같은 PackageId를 가진 설치 모드 그룹도 충돌로 집계한다.
+                    // modsByPackageId는 ID를 키로 하므로 중복 항목이 덮어써지는 점을 고려해
+                    // 원본 설치 목록에서 그룹 수를 계산한다.
+                    conflictingModCount += ModLister.AllInstalledMods
+                        .Where(mod => mod != null && !mod.PackageId.NullOrEmpty())
+                        .GroupBy(mod => mod.PackageId, StringComparer.OrdinalIgnoreCase)
+                        .Count(group => group.Count() > 1);
+
         private bool HasActiveIncompatibility(ModMetaData mod)
                 {
                     if (mod == null)
