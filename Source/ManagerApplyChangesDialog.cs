@@ -48,6 +48,26 @@ namespace Lilly.IntegratedModManager
             }
         }
 
+        internal sealed class IssueNavigationData
+        {
+            internal readonly List<string>[] PackageIds;
+            internal readonly int[] Counts;
+
+            internal IssueNavigationData(
+                IList<string> requiredIds, int requiredCount,
+                IList<string> conflictIds, int conflictCount,
+                IList<string> loadOrderIds, int loadOrderCount,
+                IList<string> versionIds, int versionCount)
+            {
+                PackageIds = new[]
+                {
+                    CopyIds(requiredIds), CopyIds(conflictIds),
+                    CopyIds(loadOrderIds), CopyIds(versionIds)
+                };
+                Counts = new[] { requiredCount, conflictCount, loadOrderCount, versionCount };
+            }
+        }
+
         private const float RowHeight = 27f;
         private readonly List<string> beforeIds;
         private readonly List<string> afterIds;
@@ -64,6 +84,11 @@ namespace Lilly.IntegratedModManager
         private readonly HashSet<string> removedIds;
         private readonly int addedCount;
         private readonly int removedCount;
+        private readonly IssueNavigationData issueNavigationData;
+        private readonly int[] issueNavigationPositions = { -1, -1, -1, -1 };
+        private readonly float[] scrollViewportHeights = new float[2];
+        private string selectedIssuePackageId;
+        private int selectedIssueScrollIndex = 1;
         private readonly Vector2[] scroll = new Vector2[2];
 
         public override Vector2 InitialSize
@@ -83,9 +108,11 @@ namespace Lilly.IntegratedModManager
             IDictionary<string, ModMetadata> beforeMetadata,
             IDictionary<string, ModMetadata> afterMetadata,
             Action cancelChanges,
-            Action<bool> applyChanges)
+            Action<bool> applyChanges,
+            IssueNavigationData issueNavigationData = null)
             : this(beforePackageIds, afterPackageIds, getDisplayName,
-                beforeMetadata, afterMetadata, cancelChanges, applyChanges, null)
+                beforeMetadata, afterMetadata, cancelChanges, applyChanges, null,
+                issueNavigationData)
         {
         }
 
@@ -98,7 +125,7 @@ namespace Lilly.IntegratedModManager
             Action cancelChanges,
             Action loadSelection)
             : this(beforePackageIds, afterPackageIds, getDisplayName,
-                beforeMetadata, afterMetadata, cancelChanges, null, loadSelection)
+                beforeMetadata, afterMetadata, cancelChanges, null, loadSelection, null)
         {
         }
 
@@ -110,7 +137,8 @@ namespace Lilly.IntegratedModManager
             IDictionary<string, ModMetadata> afterMetadata,
             Action cancelChanges,
             Action<bool> applyChanges,
-            Action loadSelection)
+            Action loadSelection,
+            IssueNavigationData issueNavigationData)
         {
             beforeIds = CopyIds(beforePackageIds);
             afterIds = CopyIds(afterPackageIds);
@@ -120,6 +148,7 @@ namespace Lilly.IntegratedModManager
             this.cancelChanges = cancelChanges;
             this.applyChanges = applyChanges;
             this.loadSelection = loadSelection;
+            this.issueNavigationData = issueNavigationData;
 
             // 실제 목록 인덱스를 보관해 반대편 모드로 스크롤할 때 사용한다.
             beforePositions = BuildPositions(beforeIds);
@@ -154,8 +183,13 @@ namespace Lilly.IntegratedModManager
             {
                 Text.Font = GameFont.Medium;
                 Text.Anchor = TextAnchor.MiddleLeft;
-                Widgets.Label(new Rect(0f, 0f, rect.width - 34f, 30f),
+                float titleWidth = issueNavigationData == null
+                    ? rect.width - 34f
+                    : Mathf.Min(270f, rect.width * 0.30f);
+                Widgets.Label(new Rect(0f, 0f, titleWidth, 30f),
                     ManagerTranslation.Get("LMM_0213"));
+                if (issueNavigationData != null)
+                    DrawIssueNavigationButtons(rect.width, titleWidth + 8f);
 
                 Text.Font = GameFont.Small;
                 Widgets.Label(new Rect(0f, 32f, rect.width, 24f),
@@ -250,7 +284,90 @@ namespace Lilly.IntegratedModManager
             }
         }
 
-        private void DrawNavigationButtons(float width)
+        private void DrawIssueNavigationButtons(float width, float startX)
+        {
+            string[] labels = { "필수 누락", "충돌", "로드 순서", "버전 불일치" };
+            Color[] colors =
+            {
+                new Color(1f, 0.28f, 0.28f, 1f),
+                new Color(1f, 0.415f, 0.26f, 1f),
+                new Color(1f, 0.55f, 0.24f, 1f),
+                new Color(1f, 0.685f, 0.22f, 1f)
+            };
+            const float gap = 4f;
+            float availableWidth = Mathf.Max(100f, width - startX - 34f);
+            float buttonWidth = (availableWidth - gap * 3f) / 4f;
+            Color oldColor = GUI.color;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                Rect buttonRect = new Rect(startX + i * (buttonWidth + gap),
+                    0f, buttonWidth, 30f);
+                GUI.color = colors[i];
+                bool oldEnabled = GUI.enabled;
+                GUI.enabled = oldEnabled && issueNavigationData.Counts[i] > 0 &&
+                    issueNavigationData.PackageIds[i].Count > 0;
+                if (Widgets.ButtonText(buttonRect,
+                    labels[i] + " " + issueNavigationData.Counts[i]))
+                    NavigateToIssue(i);
+                GUI.enabled = oldEnabled;
+            }
+            GUI.color = oldColor;
+        }
+
+        private void NavigateToIssue(int issueType)
+        {
+            if (issueNavigationData == null || issueType < 0 ||
+                issueType >= issueNavigationData.PackageIds.Length)
+                return;
+
+            List<string> targets = issueNavigationData.PackageIds[issueType];
+            if (targets == null || targets.Count == 0)
+                return;
+
+            int target = -1;
+            int scrollIndex = 1;
+            for (int offset = 1; offset <= targets.Count; offset++)
+            {
+                int candidate = (issueNavigationPositions[issueType] + offset) % targets.Count;
+                string packageId = targets[candidate];
+                if (afterPositions.ContainsKey(packageId))
+                {
+                    target = candidate;
+                    scrollIndex = 1;
+                    break;
+                }
+                if (beforePositions.ContainsKey(packageId))
+                {
+                    target = candidate;
+                    scrollIndex = 0;
+                    break;
+                }
+            }
+            if (target < 0)
+                return;
+
+            issueNavigationPositions[issueType] = target;
+            string packageIdToSelect = targets[target];
+            selectedIssuePackageId = packageIdToSelect;
+            selectedIssueScrollIndex = scrollIndex;
+            int rowIndex = scrollIndex == 1
+                ? afterPositions[packageIdToSelect]
+                : beforePositions[packageIdToSelect];
+            float viewportHeight = scrollViewportHeights[scrollIndex];
+            if (viewportHeight <= 0f)
+                viewportHeight = Mathf.Max(40f,
+                    (InitialSize.y - 100f - 70f) * 0.5f - 36f);
+            int rowCount = scrollIndex == 1 ? afterIds.Count : beforeIds.Count;
+            float contentHeight = Mathf.Max(viewportHeight, rowCount * RowHeight);
+            float maxScroll = Mathf.Max(0f, contentHeight - viewportHeight);
+            Vector2 position = scroll[scrollIndex];
+            position.y = Mathf.Clamp(
+                rowIndex * RowHeight - (viewportHeight - RowHeight) * 0.5f,
+                0f, maxScroll);
+            scroll[scrollIndex] = position;
+        }
+
+                private void DrawNavigationButtons(float width)
         {
             const float gap = 4f;
             const float y = 58f;
@@ -347,6 +464,7 @@ namespace Lilly.IntegratedModManager
 
             Rect viewport = new Rect(rect.x + 4f, rect.y + 32f, rect.width - 8f,
                 Mathf.Max(40f, rect.height - 36f));
+            scrollViewportHeights[scrollIndex] = viewport.height;
             IList<string> otherIds = scrollIndex == 0 ? afterIds : beforeIds;
             int otherScrollIndex = scrollIndex == 0 ? 1 : 0;
             float contentHeight = Mathf.Max(viewport.height, ids.Count * RowHeight);
@@ -391,6 +509,15 @@ namespace Lilly.IntegratedModManager
                     {
                         Color oldColor = GUI.color;
                         GUI.color = highlightColor.Value;
+                        Widgets.DrawBox(row.ContractedBy(1f), 2);
+                        GUI.color = oldColor;
+                    }
+                    if (scrollIndex == selectedIssueScrollIndex &&
+                        string.Equals(id, selectedIssuePackageId,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        Color oldColor = GUI.color;
+                        GUI.color = new Color(0.25f, 0.9f, 0.45f, 1f);
                         Widgets.DrawBox(row.ContractedBy(1f), 2);
                         GUI.color = oldColor;
                     }
