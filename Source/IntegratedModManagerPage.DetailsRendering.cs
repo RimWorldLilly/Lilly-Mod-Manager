@@ -87,7 +87,7 @@ namespace Lilly.IntegratedModManager
                 
                             Text.Font = GameFont.Medium;
                             Rect detailNameRect = new Rect(inner.x, y, inner.width - 34f, 36f);
-                            Widgets.Label(detailNameRect, GetDisplayName(mod));
+                            DrawSelectableDetailText(detailNameRect, GetDisplayName(mod));
                             Rect editNameRect = new Rect(inner.xMax - 28f, y + 2f, 26f, 26f);
                             if (Widgets.ButtonText(editNameRect, "E"))
                                 OpenRenameDisplayNameDialog(mod);
@@ -98,7 +98,7 @@ namespace Lilly.IntegratedModManager
                             string vanillaName = mod.Name.NullOrEmpty() ? mod.FolderName : mod.Name;
                             if (!string.Equals(GetDisplayName(mod), vanillaName, StringComparison.Ordinal))
                             {
-                                Widgets.Label(new Rect(inner.x, y, inner.width, 24f),
+                                DrawSelectableDetailText(new Rect(inner.x, y, inner.width, 24f),
                                     ManagerTranslation.Get("LMM_0024") + vanillaName);
                                 y += 26f;
                             }
@@ -106,12 +106,12 @@ namespace Lilly.IntegratedModManager
                             string versionText = GetModVersionText(mod);
                             if (!versionText.NullOrEmpty())
                             {
-                                Widgets.Label(new Rect(inner.x, y, inner.width, 24f), ManagerTranslation.Get("LMM_0042") + versionText);
+                                DrawSelectableDetailText(new Rect(inner.x, y, inner.width, 24f), ManagerTranslation.Get("LMM_0042") + versionText);
                                 y += 26f;
                             }
                 
                             string supportedVersions = GetSupportedGameVersionText(mod);
-                            Widgets.Label(new Rect(inner.x, y, inner.width, 24f),
+                            DrawSelectableDetailText(new Rect(inner.x, y, inner.width, 24f),
                                 ManagerTranslation.Get("LMM_0073") +
                                 (supportedVersions.NullOrEmpty() ? "확인할 수 없음" : supportedVersions));
                             y += 26f;
@@ -121,15 +121,15 @@ namespace Lilly.IntegratedModManager
                             if (mod.OnSteamWorkshop &&
                                 WorkshopPreviewGallery.TryGetLastUpdatedDate(workshopIdForUpdate, out lastUpdated))
                             {
-                                Widgets.Label(new Rect(inner.x, y, inner.width, 24f),
+                                DrawSelectableDetailText(new Rect(inner.x, y, inner.width, 24f),
                                     "마지막 업데이트: " + lastUpdated.ToString("yyyy-MM-dd"));
                                 y += 26f;
                             }
                 
-                            Widgets.Label(new Rect(inner.x, y, inner.width, 24f),
+                            DrawSelectableDetailText(new Rect(inner.x, y, inner.width, 24f),
                                 "PackageId: " + mod.PackageIdPlayerFacing);
                             y += 28f;
-                            Widgets.Label(new Rect(inner.x, y, inner.width, 24f),
+                            DrawSelectableDetailText(new Rect(inner.x, y, inner.width, 24f),
                                 ManagerTranslation.Get("LMM_0072") + mod.AuthorsString);
                             y += 32f;
                 
@@ -343,9 +343,22 @@ namespace Lilly.IntegratedModManager
                                 ? ManagerTranslation.Get("LMM_0061")
                                 : WebUtility.HtmlDecode(mod.Description);
                             float descriptionHeight = Mathf.Max(80f, Text.CalcHeight(description, inner.width));
-                            Widgets.Label(new Rect(inner.x, y, inner.width, descriptionHeight), description);
+                            DrawSelectableDetailText(new Rect(inner.x, y, inner.width, descriptionHeight), description);
                             Widgets.EndScrollView();
                         }
+
+        // GUI.TextArea provides Unity's native text selection and Ctrl+C behavior.
+        // Ignore its returned value so the displayed mod metadata remains read-only.
+        private static void DrawSelectableDetailText(Rect rect, string value)
+        {
+            GUIStyle style = new GUIStyle(GUI.skin.label)
+            {
+                wordWrap = true,
+                richText = false,
+                alignment = TextAnchor.UpperLeft
+            };
+            GUI.TextArea(rect, value ?? string.Empty, style);
+        }
 
         private float GetDetailsContentHeight(ModMetaData mod, float width)
                         {
