@@ -58,7 +58,8 @@ namespace Lilly.IntegratedModManager
                 BuildCurrentComparisonMetadata(),
                 BuildCurrentComparisonMetadata(),
                 CancelChanges,
-                restart => ApplyValidatedChanges(activePackageIds, restart)));
+                restart => ApplyValidatedChanges(activePackageIds, restart),
+                BuildCurrentIssueNavigationData()));
         }
 
         private string GetApplyComparisonDisplayName(string packageId)
