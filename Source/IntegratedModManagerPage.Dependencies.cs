@@ -700,8 +700,45 @@ namespace Lilly.IntegratedModManager
                         .Where(mod => mod != null && !mod.PackageId.NullOrEmpty())
                         .GroupBy(mod => mod.PackageId, StringComparer.OrdinalIgnoreCase)
                         .Count(group => group.Count() > 1);
+                    RebuildIssueNavigationTargets();
                 }
         
+                private void RebuildIssueNavigationTargets()
+        {
+            for (int i = 0; i < issueNavigationTargets.Length; i++)
+                issueNavigationTargets[i].Clear();
+
+            foreach (ModMetaData mod in modsByPackageId.Values)
+            {
+                if (mod == null || !IsModActiveInManager(mod))
+                    continue;
+
+                ModRowIssue issue = GetModRowIssue(mod);
+                if (issue == ModRowIssue.RequiredMod)
+                    issueNavigationTargets[0].Add(mod.PackageId);
+                else if (issue == ModRowIssue.LoadOrder)
+                    issueNavigationTargets[2].Add(mod.PackageId);
+                else if (issue == ModRowIssue.Version)
+                    issueNavigationTargets[3].Add(mod.PackageId);
+
+                if (HasActiveIncompatibility(mod))
+                    issueNavigationTargets[1].Add(mod.PackageId);
+            }
+
+            // PackageId 중복은 건수는 그룹 기준으로 집계하고, 탐색은 해당 ID 행으로 이동한다.
+            foreach (IGrouping<string, ModMetaData> group in ModLister.AllInstalledMods
+                .Where(mod => mod != null && !mod.PackageId.NullOrEmpty())
+                .GroupBy(mod => mod.PackageId, StringComparer.OrdinalIgnoreCase))
+            {
+                if (group.Count() > 1 &&
+                    !issueNavigationTargets[1].Contains(group.Key, StringComparer.OrdinalIgnoreCase))
+                    issueNavigationTargets[1].Add(group.Key);
+            }
+
+            for (int i = 0; i < issueNavigationTargets.Length; i++)
+                issueNavigationTargets[i].Sort(StringComparer.OrdinalIgnoreCase);
+        }
+
         private bool HasActiveIncompatibility(ModMetaData mod)
                 {
                     if (mod == null)
