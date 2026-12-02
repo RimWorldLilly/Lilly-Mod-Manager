@@ -68,6 +68,14 @@ namespace Lilly.IntegratedModManager
         private int loadOrderIssueCount;
         private int versionIssueCount;
         private int outdatedModCount;
+        private readonly List<string>[] issueNavigationTargets =
+        {
+            new List<string>(),
+            new List<string>(),
+            new List<string>(),
+            new List<string>()
+        };
+        private readonly int[] issueNavigationPositions = { -1, -1, -1, -1 };
 
         private string currentCategoryId;
         private string currentTagId;
@@ -203,56 +211,8 @@ nextInstalledModRefreshTime =
             Text.Anchor = TextAnchor.MiddleLeft;
             Widgets.Label(new Rect(20f, 10f, 260f, 36f), pageTitle);
 
-            Text.Font = GameFont.Small;
-            string[] statusItems =
-            {
-                ManagerTranslation.Get("LMM_0168") + requiredModIssueCount,
-                ManagerTranslation.Get("LMM_0169") + conflictingModCount,
-                ManagerTranslation.Get("LMM_0170") + loadOrderIssueCount,
-                ManagerTranslation.Get("LMM_0171") + versionIssueCount,
-                ManagerTranslation.Get("LMM_0172") + outdatedModCount,
-                ManagerTranslation.Get("LMM_0173") + activeModCount,
-                ManagerTranslation.Get("LMM_0174") + selectedPackageIds.Count
-            };
-            Color[] statusColors =
-            {
-                new Color(1f, 0.28f, 0.28f, 1f),
-                new Color(1f, 0.415f, 0.26f, 1f),
-                new Color(1f, 0.55f, 0.24f, 1f),
-                new Color(1f, 0.685f, 0.22f, 1f),
-                new Color(1f, 0.82f, 0.2f, 1f),
-                new Color(0.25f, 0.85f, 0.9f, 1f),
-                new Color(0.25f, 0.85f, 0.9f, 1f)
-            };
-            const string statusSeparator = "  |  ";
-            float statusWidth = 0f;
-            for (int i = 0; i < statusItems.Length; i++)
-            {
-                statusWidth += Text.CalcSize(statusItems[i]).x;
-                if (i > 0)
-                    statusWidth += Text.CalcSize(statusSeparator).x;
-            }
+            DrawTopStatus(inRect);
 
-            float statusX = Mathf.Max(280f, inRect.width - statusWidth - 20f);
-            Text.Anchor = TextAnchor.MiddleLeft;
-            for (int i = 0; i < statusItems.Length; i++)
-            {
-                if (i > 0)
-                {
-                    float separatorWidth = Text.CalcSize(statusSeparator).x;
-                    GUI.color = new Color(0.55f, 0.55f, 0.55f, 1f);
-                    Widgets.Label(new Rect(statusX, 12f, separatorWidth, 28f),
-                        statusSeparator);
-                    statusX += separatorWidth;
-                }
-
-                float itemWidth = Text.CalcSize(statusItems[i]).x;
-                GUI.color = statusColors[i];
-                Widgets.Label(new Rect(statusX, 12f, itemWidth, 28f), statusItems[i]);
-                statusX += itemWidth;
-            }
-
-            GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
             float contentBottom = inRect.height - BottomHeight - 20f;
             bool improvedLayout = settings.UseImprovedLayout;
@@ -323,7 +283,140 @@ nextInstalledModRefreshTime =
 
 
 
-private bool MatchesTagSearch(ManagerTagData tag)
+        private void DrawTopStatus(Rect inRect)
+        {
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            Color oldColor = GUI.color;
+            try
+            {
+                Text.Font = GameFont.Small;
+                Text.Anchor = TextAnchor.MiddleCenter;
+                string[] issueLabels =
+                {
+                    ManagerTranslation.Get("LMM_0168") + requiredModIssueCount,
+                    ManagerTranslation.Get("LMM_0169") + conflictingModCount,
+                    ManagerTranslation.Get("LMM_0170") + loadOrderIssueCount,
+                    ManagerTranslation.Get("LMM_0171") + versionIssueCount
+                };
+                int[] issueCounts =
+                {
+                    requiredModIssueCount, conflictingModCount,
+                    loadOrderIssueCount, versionIssueCount
+                };
+                Color[] issueColors =
+                {
+                    new Color(1f, 0.28f, 0.28f, 1f),
+                    new Color(1f, 0.415f, 0.26f, 1f),
+                    new Color(1f, 0.55f, 0.24f, 1f),
+                    new Color(1f, 0.685f, 0.22f, 1f)
+                };
+                string[] otherLabels =
+                {
+                    ManagerTranslation.Get("LMM_0172") + outdatedModCount,
+                    ManagerTranslation.Get("LMM_0173") + activeModCount,
+                    ManagerTranslation.Get("LMM_0174") + selectedPackageIds.Count
+                };
+                float[] issueWidths = issueLabels.Select(label =>
+                    Mathf.Clamp(Text.CalcSize(label).x + 18f, 82f, 150f)).ToArray();
+                float[] otherWidths = otherLabels.Select(label =>
+                    Text.CalcSize(label).x).ToArray();
+                const float buttonGap = 4f;
+                const float textGap = 10f;
+                float totalWidth = issueWidths.Sum() + buttonGap * 3f +
+                    otherWidths.Sum() + textGap * 3f;
+                float x = Mathf.Max(280f, inRect.width - totalWidth - 20f);
+
+                for (int i = 0; i < issueLabels.Length; i++)
+                {
+                    GUI.color = issueColors[i];
+                    bool oldEnabled = GUI.enabled;
+                    GUI.enabled = oldEnabled && issueCounts[i] > 0;
+                    if (Widgets.ButtonText(
+                        new Rect(x, 12f, issueWidths[i], 28f), issueLabels[i]))
+                        NavigateToIssueMod(i);
+                    GUI.enabled = oldEnabled;
+                    x += issueWidths[i] + buttonGap;
+                }
+
+                GUI.color = new Color(0.72f, 0.72f, 0.72f, 1f);
+                for (int i = 0; i < otherLabels.Length; i++)
+                {
+                    Widgets.Label(new Rect(x, 12f, otherWidths[i], 28f), otherLabels[i]);
+                    x += otherWidths[i] + textGap;
+                }
+            }
+            finally
+            {
+                GUI.color = oldColor;
+                Text.Font = oldFont;
+                Text.Anchor = oldAnchor;
+            }
+        }
+
+        private ManagerApplyChangesDialog.IssueNavigationData BuildCurrentIssueNavigationData()
+        {
+            return new ManagerApplyChangesDialog.IssueNavigationData(
+                issueNavigationTargets[0], requiredModIssueCount,
+                issueNavigationTargets[1], conflictingModCount,
+                issueNavigationTargets[2], loadOrderIssueCount,
+                issueNavigationTargets[3], versionIssueCount);
+        }
+
+        private void NavigateToIssueMod(int issueType)
+        {
+            if (issueType < 0 || issueType >= issueNavigationTargets.Length)
+                return;
+            List<string> targets = issueNavigationTargets[issueType];
+            if (targets == null || targets.Count == 0)
+                return;
+
+            int next = (issueNavigationPositions[issueType] + 1) % targets.Count;
+            issueNavigationPositions[issueType] = next;
+            string packageId = targets[next];
+
+            // 오류 대상이 현재 카테고리 밖에 있을 수 있으므로 전체 모드 목록에서 찾는다.
+            allModsView = true;
+            tagMode = false;
+            currentFolderId = null;
+            searchText = string.Empty;
+            searchScope = SearchScope.All;
+            filterActive = false;
+            filterInactive = false;
+            filterSubscribed = false;
+            filterUntagged = false;
+            filterUncategorized = false;
+            filterLoadOrderIssue = false;
+            filterMissingRequired = false;
+            filterVersionMismatch = false;
+            filterLocal = false;
+            filterWorkshop = false;
+            filterOfficial = false;
+            filterNoFolder = false;
+            filterHarmonyPatch = false;
+            filterXmlPatch = false;
+            filterAddsDefs = false;
+            filterUseAnd = true;
+            RefreshVisibleMods();
+
+            List<ModMetaData> orderedMods = GetAllModsSorted();
+            int targetIndex = orderedMods.FindIndex(mod => mod != null &&
+                string.Equals(mod.PackageId, packageId, StringComparison.OrdinalIgnoreCase));
+            if (targetIndex < 0)
+                return;
+
+            SelectModByPackageId(packageId, false, false);
+            float rowY = targetIndex * RowHeight;
+            float viewportHeight = Mathf.Max(1f, modListViewportHeight - 16f);
+            float maxScroll = Mathf.Max(0f, orderedMods.Count * RowHeight - viewportHeight);
+            modListScroll.y = Mathf.Clamp(
+                rowY - (viewportHeight - RowHeight) * 0.5f, 0f, maxScroll);
+            modListHasKeyboardFocus = true;
+            categoryTabsHaveKeyboardFocus = false;
+            GUIUtility.keyboardControl = 0;
+        }
+
+        private bool MatchesTagSearch(ManagerTagData tag)
 {
     if (tag == null)
         return false;
