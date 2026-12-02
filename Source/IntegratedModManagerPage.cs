@@ -211,6 +211,7 @@ nextInstalledModRefreshTime =
             Text.Anchor = TextAnchor.MiddleLeft;
             Widgets.Label(new Rect(20f, 10f, 260f, 36f), pageTitle);
 
+            Text.Font = GameFont.Small;
             DrawTopStatus(inRect);
 
             Text.Anchor = TextAnchor.UpperLeft;
