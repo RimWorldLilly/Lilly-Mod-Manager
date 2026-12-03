@@ -232,6 +232,18 @@ namespace Lilly.IntegratedModManager
                 }
             }
 
+            // RimWorld ModMetaData 자체에는 Workshop 게시물의 갱신 시각이 노출되지 않는다.
+            // 따라서 별도 날짜 정보가 없으면 설치 폴더의 최종 수정 시각을 보조 기준으로 사용한다.
+            try
+            {
+                if (mod.RootDir != null && mod.RootDir.Exists)
+                    return mod.RootDir.LastWriteTimeUtc;
+            }
+            catch (Exception)
+            {
+                // 접근할 수 없는 폴더는 날짜 미확인으로 취급한다.
+            }
+
             return DateTime.MinValue;
         }
 
