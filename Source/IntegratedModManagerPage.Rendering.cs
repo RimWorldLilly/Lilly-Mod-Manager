@@ -131,7 +131,7 @@ namespace Lilly.IntegratedModManager
             Widgets.DrawBox(rect);
             Rect innerRect = rect.ContractedBy(8f);
             Rect sortRect = new Rect(innerRect.x, innerRect.y, innerRect.width, 28f);
-            string[] sortLabels = { "기본 순서", "이름 오름차순", "이름 내림차순", "PackageId 오름차순", "카테고리 순서" };
+            string[] sortLabels = { "기본 순서", "이름 오름차순", "이름 내림차순", "PackageId 오름차순", "카테고리 순서", "최근 업데이트순" };
             string currentSortLabel = allModsSortMode >= 0 && allModsSortMode < sortLabels.Length
                 ? sortLabels[allModsSortMode]
                 : sortLabels[0];
@@ -176,6 +176,9 @@ namespace Lilly.IntegratedModManager
                 return orderedMods.OrderBy(mod => mod.PackageId, StringComparer.OrdinalIgnoreCase).ToList();
             if (allModsSortMode == 4)
                 return orderedMods.OrderBy(mod => GetCategorySortIndex(mod.PackageId))
+                    .ThenBy(mod => mod.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            if (allModsSortMode == 5)
+                return orderedMods.OrderByDescending(GetModLastUpdatedUtc)
                     .ThenBy(mod => mod.Name, StringComparer.OrdinalIgnoreCase).ToList();
             return orderedMods;
         }
