@@ -187,6 +187,107 @@ namespace Lilly.IntegratedModManager
                     return hoveredIndex;
                 }
         
+        /// <summary>
+        /// ModMetaData 또는 내부 Workshop 메타데이터에서 마지막 업데이트 시각을 읽는다.
+        /// 게임 버전별 필드 차이를 고려해 Reflection으로 후보 이름을 순서대로 확인한다.
+        /// </summary>
+        private static DateTime GetModLastUpdatedUtc(ModMetaData mod)
+        {
+            if (mod == null)
+                return DateTime.MinValue;
+
+            string[] candidateNames =
+            {
+                "LastUpdated", "UpdatedAt", "TimeUpdated", "DateUpdated",
+                "LastUpdate", "UpdateDate", "LastModified", "WorkshopUpdatedAt",
+                "TimeUpdatedUtc", "LastUpdatedUtc"
+            };
+
+            for (int i = 0; i < candidateNames.Length; i++)
+            {
+                object value = ReadMetadataValue(mod, candidateNames[i]);
+                DateTime parsed;
+                if (TryConvertUpdateTime(value, out parsed))
+                    return parsed;
+            }
+
+            // 일부 버전에서는 업데이트 정보가 중첩된 Workshop 상세 객체에 보관된다.
+            string[] containerNames =
+            {
+                "PublishedFileDetails", "WorkshopDetails", "WorkshopItem",
+                "PublishedFile", "SteamItem"
+            };
+            for (int i = 0; i < containerNames.Length; i++)
+            {
+                object container = ReadMetadataValue(mod, containerNames[i]);
+                if (container == null)
+                    continue;
+
+                for (int j = 0; j < candidateNames.Length; j++)
+                {
+                    object value = ReadMetadataValue(container, candidateNames[j]);
+                    DateTime parsed;
+                    if (TryConvertUpdateTime(value, out parsed))
+                        return parsed;
+                }
+            }
+
+            return DateTime.MinValue;
+        }
+
+        private static bool TryConvertUpdateTime(object value, out DateTime utc)
+        {
+            utc = DateTime.MinValue;
+            if (value == null)
+                return false;
+
+            if (value is DateTime)
+            {
+                DateTime dateTime = (DateTime)value;
+                utc = dateTime.Kind == DateTimeKind.Utc
+                    ? dateTime
+                    : dateTime.ToUniversalTime();
+                return utc > DateTime.MinValue;
+            }
+
+            if (value is DateTimeOffset)
+            {
+                utc = ((DateTimeOffset)value).UtcDateTime;
+                return true;
+            }
+
+            string text = value.ToString();
+            if (text.NullOrEmpty())
+                return false;
+
+            DateTime date;
+            if (DateTime.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal |
+                System.Globalization.DateTimeStyles.AdjustToUniversal, out date))
+            {
+                utc = date;
+                return true;
+            }
+
+            double timestamp;
+            if (!double.TryParse(text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out timestamp))
+                return false;
+
+            try
+            {
+                // Steam 시간 값은 Unix 초 또는 밀리초로 제공될 수 있다.
+                utc = timestamp >= 1000000000000d
+                    ? DateTimeOffset.FromUnixTimeMilliseconds((long)timestamp).UtcDateTime
+                    : DateTimeOffset.FromUnixTimeSeconds((long)timestamp).UtcDateTime;
+                return true;
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return false;
+            }
+        }
+
         private static object ReadMetadataValue(object mod, string name)
                 {
                     if (mod == null || name.NullOrEmpty())
