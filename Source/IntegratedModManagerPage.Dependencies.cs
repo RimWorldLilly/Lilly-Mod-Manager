@@ -501,6 +501,7 @@ namespace Lilly.IntegratedModManager
         
                     if (ownerFolder != null)
                     {
+                        allModsView = false;
                         tagMode = false;
                         currentCategoryId = ownerCategory.Id;
                         currentFolderId = ownerFolder.Id;
@@ -540,6 +541,7 @@ namespace Lilly.IntegratedModManager
                         }
                         if (ownerTagFolder != null)
                         {
+                            allModsView = false;
                             tagMode = true;
                             currentTagId = ownerTag.Id;
                             currentFolderId = ownerTagFolder.Id;
