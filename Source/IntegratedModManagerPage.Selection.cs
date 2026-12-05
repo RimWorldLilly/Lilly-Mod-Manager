@@ -49,6 +49,19 @@ namespace Lilly.IntegratedModManager
                 {
                     Event current = Event.current;
 
+                    // 선행/후행 링크로 이동한 뒤 Z를 누르면 직전 모드 선택 화면으로 돌아간다.
+                    // 검색창 등 텍스트 입력 컨트롤에 포커스가 있을 때는 Z를 가로채지 않는다.
+                    if (current.type == EventType.KeyDown &&
+                        current.keyCode == KeyCode.Z &&
+                        !current.control && !current.alt && !current.command &&
+                        GUIUtility.keyboardControl == 0 &&
+                        dependencyNavigationHistory.Count > 0)
+                    {
+                        RestorePreviousDependencySelection();
+                        current.Use();
+                        return;
+                    }
+
                     // Alt+Tab 복귀 후 IMGUI 컨트롤이 키보드 포커스를 붙잡고 있으면
                     // 방향키 이벤트가 목록 탐색으로 전달되지 않을 수 있다.
                     // 탐색 키가 들어오면 컨트롤 포커스를 해제한 뒤 기존 목록 포커스 규칙을 적용한다.
