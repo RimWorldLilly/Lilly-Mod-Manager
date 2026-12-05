@@ -33,6 +33,22 @@ namespace Lilly.IntegratedModManager
             PackageId
         }
 
+        // 선행/후행 링크로 이동하기 전의 화면 및 선택 상태를 보관한다.
+        private sealed class DependencyNavigationEntry
+        {
+            public string PackageId;
+            public List<string> SelectedPackageIds;
+            public bool AllModsView;
+            public bool TagMode;
+            public string CategoryId;
+            public string TagId;
+            public string FolderId;
+            public Vector2 ModListScroll;
+            public Vector2 DetailsScroll;
+            public Vector2 CategoryTabScroll;
+            public Vector2 TagTabScroll;
+        }
+
         private const float RowHeight = 27f;
         private const float BottomHeight = 30f;
         private const float DetailsPreviewMaxHeight = 320f;
@@ -43,6 +59,8 @@ namespace Lilly.IntegratedModManager
         private readonly List<ManagerTagData> tags;
         private readonly List<ManagerModData> modStates;
         private readonly List<ManagerPresetData> presets;
+        private readonly Stack<DependencyNavigationEntry> dependencyNavigationHistory =
+            new Stack<DependencyNavigationEntry>();
         private readonly HashSet<string> selectedPackageIds =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ModMetaData> modsByPackageId =
