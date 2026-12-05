@@ -165,6 +165,25 @@ namespace Lilly.IntegratedModManager
                     return ids;
                 }
         
+        // LoadBefore는 RimWorld ModMetaData가 공개하는 실제 후행 모드 목록이다.
+        // Reflection 경로에 의존하지 않고 직접 읽어 정보창에 누락되지 않도록 한다.
+        private static List<string> GetLoadBeforeIds(ModMetaData mod)
+        {
+            List<string> ids = new List<string>();
+            if (mod == null || mod.LoadBefore == null)
+                return ids;
+
+            for (int i = 0; i < mod.LoadBefore.Count; i++)
+            {
+                string packageId = mod.LoadBefore[i];
+                if (!packageId.NullOrEmpty() &&
+                    !ids.Contains(packageId, StringComparer.OrdinalIgnoreCase))
+                    ids.Add(packageId);
+            }
+
+            return ids;
+        }
+
         private string FormatDependencyNames(IEnumerable<string> packageIds)
                 {
                     List<string> names = new List<string>();
@@ -453,6 +472,10 @@ namespace Lilly.IntegratedModManager
                 {
                     if (packageId.NullOrEmpty() || FindMod(packageId) == null)
                         return;
+
+                    if (!string.Equals(packageId, primarySelectedPackageId,
+                        StringComparison.OrdinalIgnoreCase))
+                        PushDependencyNavigationHistory();
         
                     ManagerCategoryData ownerCategory = null;
                     ManagerFolderData ownerFolder = null;
@@ -538,6 +561,83 @@ namespace Lilly.IntegratedModManager
                     lastSelectedIndex = -1;
                 }
         
+        private void PushDependencyNavigationHistory()
+                {
+                    if (primarySelectedPackageId.NullOrEmpty())
+                        return;
+
+                    dependencyNavigationHistory.Push(new DependencyNavigationEntry
+                    {
+                        PackageId = primarySelectedPackageId,
+                        SelectedPackageIds = selectedPackageIds.ToList(),
+                        AllModsView = allModsView,
+                        TagMode = tagMode,
+                        CategoryId = currentCategoryId,
+                        TagId = currentTagId,
+                        FolderId = currentFolderId,
+                        ModListScroll = modListScroll,
+                        DetailsScroll = detailsScroll,
+                        CategoryTabScroll = categoryTabScroll,
+                        TagTabScroll = tagTabScroll
+                    });
+                }
+
+        private void RestorePreviousDependencySelection()
+                {
+                    if (dependencyNavigationHistory.Count == 0)
+                        return;
+
+                    DependencyNavigationEntry previous = dependencyNavigationHistory.Pop();
+                    allModsView = previous.AllModsView;
+                    tagMode = previous.TagMode;
+                    currentCategoryId = previous.CategoryId;
+                    currentTagId = previous.TagId;
+                    currentFolderId = previous.FolderId;
+
+                    RefreshVisibleMods();
+
+                    List<ModMetaData> selectionMods = allModsView
+                        ? GetAllModsSorted()
+                        : visibleMods;
+                    selectedPackageIds.Clear();
+                    if (previous.SelectedPackageIds != null)
+                    {
+                        for (int i = 0; i < previous.SelectedPackageIds.Count; i++)
+                        {
+                            string selectedId = previous.SelectedPackageIds[i];
+                            if (selectionMods.Any(mod => string.Equals(
+                                mod.PackageId, selectedId, StringComparison.OrdinalIgnoreCase)))
+                                selectedPackageIds.Add(selectedId);
+                        }
+                    }
+
+                    int restoredIndex = selectionMods.FindIndex(mod => string.Equals(
+                        mod.PackageId, previous.PackageId, StringComparison.OrdinalIgnoreCase));
+                    if (restoredIndex >= 0)
+                    {
+                        selectedPackageIds.Add(previous.PackageId);
+                        primarySelectedPackageId = previous.PackageId;
+                        lastSelectedIndex = restoredIndex;
+                    }
+                    else
+                    {
+                        primarySelectedPackageId = selectedPackageIds.FirstOrDefault();
+                        lastSelectedIndex = primarySelectedPackageId.NullOrEmpty()
+                            ? -1
+                            : selectionMods.FindIndex(mod => string.Equals(
+                                mod.PackageId, primarySelectedPackageId,
+                                StringComparison.OrdinalIgnoreCase));
+                    }
+
+                    modListScroll = previous.ModListScroll;
+                    detailsScroll = previous.DetailsScroll;
+                    categoryTabScroll = previous.CategoryTabScroll;
+                    tagTabScroll = previous.TagTabScroll;
+                    modListHasKeyboardFocus = true;
+                    categoryTabsHaveKeyboardFocus = false;
+                    GUIUtility.keyboardControl = 0;
+                }
+
         private ModRowIssue GetModRowIssue(ModMetaData mod)
                 {
                     if (mod == null || mod.PackageId.NullOrEmpty())
