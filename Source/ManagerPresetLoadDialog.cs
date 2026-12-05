@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using RimWorld;
@@ -74,9 +75,53 @@ namespace Lilly.IntegratedModManager
             Rect presetRect = new Rect(columnWidth + gap, listY, columnWidth, listHeight);
             DrawPresets(presetRect);
 
-            if (Widgets.ButtonText(new Rect(rect.width - 120f, rect.height - 34f,
+            float buttonY = rect.height - 34f;
+            if (Widgets.ButtonText(new Rect(0f, buttonY, 194f, 30f),
+                ManagerTranslation.Get("LMM_0225")))
+                OpenVanillaModListFolder();
+
+            if (Widgets.ButtonText(new Rect(202f, buttonY, 194f, 30f),
+                ManagerTranslation.Get("LMM_0226")))
+                OpenPresetFolder();
+
+            if (Widgets.ButtonText(new Rect(rect.width - 120f, buttonY,
                 120f, 30f), ManagerTranslation.Get("LMM_0124")))
                 Close();
+        }
+
+        private static void OpenVanillaModListFolder()
+        {
+            string directory = Path.Combine(
+                GenFilePaths.SaveDataFolderPath, "ModLists");
+            OpenFolderInExplorer(directory, "바닐라 모드 목록");
+        }
+
+        private static void OpenPresetFolder()
+        {
+            OpenFolderInExplorer(
+                ManagerPresetStorage.GetPresetDirectoryPath(),
+                "관리자 프리셋");
+        }
+
+        private static void OpenFolderInExplorer(string directory, string displayName)
+        {
+            try
+            {
+                Directory.CreateDirectory(directory);
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "explorer.exe",
+                    Arguments = "\"" + directory + "\"",
+                    UseShellExecute = false
+                });
+            }
+            catch (Exception exception)
+            {
+                Log.Warning("[Lilly Mod Manager] 폴더 열기 실패 (" +
+                    displayName + "): " + exception);
+                Messages.Message(displayName + " 폴더를 열지 못했습니다.",
+                    MessageTypeDefOf.RejectInput);
+            }
         }
 
         private static void DrawListColumn(Rect rect, string title)
