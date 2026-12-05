@@ -26,6 +26,12 @@ namespace Lilly.IntegratedModManager
             Directory.CreateDirectory(PresetDirectory);
         }
 
+        internal static string GetPresetDirectoryPath()
+        {
+            EnsureDirectory();
+            return PresetDirectory;
+        }
+
         private static string SanitizeFileName(string name)
         {
             if (name.NullOrEmpty())
