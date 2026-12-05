@@ -193,44 +193,61 @@ namespace Lilly.IntegratedModManager
                     List<string> packageIds = new List<string>();
                     if (tag == null || folder == null)
                         return packageIds;
-        
+
                     HashSet<string> includedIds =
                         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    for (int i = 0; i < folder.ModIds.Count; i++)
+                    if (folder.ModIds != null)
                     {
-                        string packageId = folder.ModIds[i];
-                        if (HasTag(packageId, tag.Id) && includedIds.Add(packageId))
-                            packageIds.Add(packageId);
+                        for (int i = 0; i < folder.ModIds.Count; i++)
+                        {
+                            string packageId = folder.ModIds[i];
+                            if (!packageId.NullOrEmpty() &&
+                                HasTag(packageId, tag.Id) &&
+                                includedIds.Add(packageId))
+                                packageIds.Add(packageId);
+                        }
                     }
-        
-                    if (!tag.IsSystem || !string.Equals(
-                        folder.Id, "uncategorized", StringComparison.OrdinalIgnoreCase))
+
+                    // uncategorized 폴더에는 폴더 목록에서 누락된 태그 소속 모드도 보충한다.
+                    // 오래된 저장 데이터나 태그 이동 중 폴더 연결이 빠진 모드가
+                    // 특정 태그(특히 마지막 태그)의 목록에서 사라지지 않도록 한다.
+                    if (!string.Equals(folder.Id, "uncategorized",
+                        StringComparison.OrdinalIgnoreCase))
                         return packageIds;
-        
+
                     HashSet<string> assignedToAnotherFolder =
                         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    for (int folderIndex = 0; folderIndex < tag.Folders.Count; folderIndex++)
+                    if (tag.Folders != null)
                     {
-                        ManagerFolderData otherFolder = tag.Folders[folderIndex];
-                        if (otherFolder == null || ReferenceEquals(otherFolder, folder))
-                            continue;
-        
-                        for (int modIndex = 0; modIndex < otherFolder.ModIds.Count; modIndex++)
-                            assignedToAnotherFolder.Add(otherFolder.ModIds[modIndex]);
+                        for (int folderIndex = 0; folderIndex < tag.Folders.Count; folderIndex++)
+                        {
+                            ManagerFolderData otherFolder = tag.Folders[folderIndex];
+                            if (otherFolder == null || ReferenceEquals(otherFolder, folder) ||
+                                otherFolder.ModIds == null)
+                                continue;
+
+                            for (int modIndex = 0; modIndex < otherFolder.ModIds.Count; modIndex++)
+                            {
+                                string packageId = otherFolder.ModIds[modIndex];
+                                if (!packageId.NullOrEmpty())
+                                    assignedToAnotherFolder.Add(packageId);
+                            }
+                        }
                     }
-        
+
                     for (int modIndex = 0; modIndex < modStates.Count; modIndex++)
                     {
                         ManagerModData modData = modStates[modIndex];
-                        if (modData != null && HasTag(modData.PackageId, tag.Id) &&
+                        if (modData != null && !modData.PackageId.NullOrEmpty() &&
+                            HasTag(modData.PackageId, tag.Id) &&
                             !assignedToAnotherFolder.Contains(modData.PackageId) &&
                             includedIds.Add(modData.PackageId))
                             packageIds.Add(modData.PackageId);
                     }
-        
+
                     return packageIds;
                 }
-        
+
         private float GetFolderListHeight(ManagerCategoryData category)
                 {
                     float height = 0f;
