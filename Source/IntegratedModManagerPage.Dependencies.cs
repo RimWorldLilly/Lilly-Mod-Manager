@@ -476,6 +476,10 @@ namespace Lilly.IntegratedModManager
                     if (!string.Equals(packageId, primarySelectedPackageId,
                         StringComparison.OrdinalIgnoreCase))
                         PushDependencyNavigationHistory();
+
+                    modListHasKeyboardFocus = true;
+                    categoryTabsHaveKeyboardFocus = false;
+                    GUIUtility.keyboardControl = 0;
         
                     ManagerCategoryData ownerCategory = null;
                     ManagerFolderData ownerFolder = null;
