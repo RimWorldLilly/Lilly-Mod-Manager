@@ -356,8 +356,8 @@ namespace Lilly.IntegratedModManager
         private static void OpenPresetFolder()
                 {
                     // 프리셋 XML 파일이 저장되는 사용자 설정 폴더를 연다.
-                    string presetDirectory = Path.Combine(
-                        GenFilePaths.ConfigFolderPath, "LillyModManager", "Presets");
+                    string presetDirectory =
+                        ManagerPresetStorage.GetPresetDirectoryPath();
                     try
                     {
                         Directory.CreateDirectory(presetDirectory);
