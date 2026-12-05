@@ -165,6 +165,24 @@ namespace Lilly.IntegratedModManager
                     return ids;
                 }
         
+        // LoadAfter는 현재 모드보다 먼저 불러와야 하는 선행 모드 목록이다.
+        private static List<string> GetLoadAfterIds(ModMetaData mod)
+        {
+            List<string> ids = new List<string>();
+            if (mod == null || mod.LoadAfter == null)
+                return ids;
+
+            for (int i = 0; i < mod.LoadAfter.Count; i++)
+            {
+                string packageId = mod.LoadAfter[i];
+                if (!packageId.NullOrEmpty() &&
+                    !ids.Contains(packageId, StringComparer.OrdinalIgnoreCase))
+                    ids.Add(packageId);
+            }
+
+            return ids;
+        }
+
         // LoadBefore는 RimWorld ModMetaData가 공개하는 실제 후행 모드 목록이다.
         // Reflection 경로에 의존하지 않고 직접 읽어 정보창에 누락되지 않도록 한다.
         private static List<string> GetLoadBeforeIds(ModMetaData mod)
