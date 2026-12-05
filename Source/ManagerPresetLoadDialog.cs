@@ -24,7 +24,7 @@ namespace Lilly.IntegratedModManager
         private Vector2 vanillaScrollPosition;
 
         public override Vector2 InitialSize => new Vector2(
-            Mathf.Min(UI.screenWidth - 80f, 1000f),
+            Mathf.Min(UI.screenWidth - 80f, 1040f),
             Mathf.Min(UI.screenHeight - 100f, 620f));
 
         internal ManagerPresetLoadDialog(
@@ -55,32 +55,32 @@ namespace Lilly.IntegratedModManager
         public override void DoWindowContents(Rect rect)
         {
             Text.Font = GameFont.Medium;
-            Widgets.Label(new Rect(0f, 0f, rect.width, 32f), ManagerTranslation.Get("LMM_0122"));
+            Widgets.Label(new Rect(0f, 0f, rect.width, 34f), ManagerTranslation.Get("LMM_0122"));
             Text.Font = GameFont.Small;
-            Widgets.Label(new Rect(0f, 38f, rect.width, 32f),
-                ManagerTranslation.Get("LMM_0228"));
+            Widgets.DrawBoxSolid(new Rect(0f, 36f, rect.width, 1f),
+                new Color(0.45f, 0.39f, 0.28f, 1f));
 
-            const float columnGap = 14f;
-            float columnWidth = (rect.width - columnGap) * 0.5f;
-            float headingY = 80f;
-            Rect vanillaHeading = new Rect(0f, headingY, columnWidth, 26f);
-            Rect presetHeading = new Rect(columnWidth + columnGap, headingY, columnWidth, 26f);
-            Widgets.Label(vanillaHeading, ManagerTranslation.Get("LMM_0130"));
-            Widgets.DrawBox(vanillaHeading);
-            Widgets.Label(presetHeading, ManagerTranslation.Get("LMM_0131"));
-            Widgets.DrawBox(presetHeading);
+            const float gap = 16f;
+            float columnWidth = (rect.width - gap) * 0.5f;
+            float headingY = 44f;
+            float listY = 76f;
+            float listHeight = rect.height - 116f;
+            DrawListColumn(new Rect(0f, headingY, columnWidth, 28f),
+                ManagerTranslation.Get("LMM_0130"));
+            DrawListColumn(new Rect(columnWidth + gap, headingY, columnWidth, 28f),
+                ManagerTranslation.Get("LMM_0131"));
 
-            float listY = headingY + 28f;
-            float listHeight = rect.height - listY - 44f;
-            DrawVanillaLists(new Rect(0f, listY, columnWidth, listHeight));
-            DrawPresets(new Rect(columnWidth + columnGap, listY, columnWidth, listHeight));
+            Rect vanillaRect = new Rect(0f, listY, columnWidth, listHeight);
+            DrawVanillaLists(vanillaRect);
+            Rect presetRect = new Rect(columnWidth + gap, listY, columnWidth, listHeight);
+            DrawPresets(presetRect);
 
             float buttonY = rect.height - 34f;
-            if (Widgets.ButtonText(new Rect(0f, buttonY, 190f, 30f),
+            if (Widgets.ButtonText(new Rect(0f, buttonY, 194f, 30f),
                 ManagerTranslation.Get("LMM_0225")))
                 OpenVanillaModListFolder();
 
-            if (Widgets.ButtonText(new Rect(198f, buttonY, 218f, 30f),
+            if (Widgets.ButtonText(new Rect(202f, buttonY, 194f, 30f),
                 ManagerTranslation.Get("LMM_0226")))
                 OpenPresetFolder();
 
