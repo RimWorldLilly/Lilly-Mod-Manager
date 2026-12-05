@@ -90,6 +90,10 @@ namespace Lilly.IntegratedModManager
             if (Widgets.ButtonText(new Rect(0f, buttonY, 190f, 30f),
                 ManagerTranslation.Get("LMM_0160")))
                 SaveVanillaList();
+            if (Widgets.ButtonText(new Rect(198f, buttonY, 218f, 30f),
+                ManagerTranslation.Get("LMM_0227")))
+                OpenWorkshopCollectionCreator();
+
             if (Widgets.ButtonText(new Rect(rect.width - 250f, buttonY, 120f, 30f),
                 ManagerTranslation.Get("LMM_0124")))
                 Close();
@@ -228,6 +232,25 @@ private void DrawPresets(Rect listRect)
             Widgets.DrawBoxSolid(rect, index % 2 == 0
                 ? new Color(0.075f, 0.075f, 0.075f, 1f)
                 : new Color(0.12f, 0.12f, 0.12f, 1f));
+        }
+
+        private const string WorkshopCollectionEditorUrl =
+            "https://steamcommunity.com/workshop/editcollection/?appid=294100";
+
+        private static void OpenWorkshopCollectionCreator()
+        {
+            try
+            {
+                // Steam 로그인 세션이 있는 기본 브라우저에서 RimWorld 모음집 편집기를 연다.
+                Application.OpenURL(WorkshopCollectionEditorUrl);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning("[Lilly Mod Manager] 창작마당 모음집 페이지 열기 실패: " +
+                    exception);
+                Messages.Message("창작마당 모음집 페이지를 열지 못했습니다.",
+                    RimWorld.MessageTypeDefOf.RejectInput);
+            }
         }
 
         private void SaveVanillaList()
