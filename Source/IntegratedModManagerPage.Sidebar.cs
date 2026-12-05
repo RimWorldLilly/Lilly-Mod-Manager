@@ -970,16 +970,24 @@ namespace Lilly.IntegratedModManager
         
         private void SelectTag(ManagerTagData tag)
                 {
-                        if (tag == null)
-                            return;
-        
-                        allModsView = false;
-                        currentTagId = tag.Id;
-                        currentFolderId = tag.Folders.FirstOrDefault()?.Id;
-                        selectedPackageIds.Clear();
-                        primarySelectedPackageId = null;
-                        lastSelectedIndex = -1;
-                        RefreshVisibleMods();
+                    if (tag == null)
+                        return;
+
+                    allModsView = false;
+                    tagMode = true;
+                    currentTagId = tag.Id;
+                    currentFolderId = tag.Folders == null
+                        ? null
+                        : tag.Folders.FirstOrDefault(folder => folder != null)?.Id;
+                    selectedPackageIds.Clear();
+                    primarySelectedPackageId = null;
+                    lastSelectedIndex = -1;
+
+                    // 이전 태그에서 사용하던 스크롤 위치를 새 태그에 적용하지 않는다.
+                    // 마지막 태그처럼 항목 수가 적은 목록이 빈 화면으로 보이는 현상을 방지한다.
+                    modListScroll = Vector2.zero;
+                    detailsScroll = Vector2.zero;
+                    RefreshVisibleMods();
                 }
     }
 }
