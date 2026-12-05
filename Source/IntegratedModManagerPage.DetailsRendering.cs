@@ -135,7 +135,7 @@ namespace Lilly.IntegratedModManager
                 
                             List<string> requiredModIds = GetDependencyIds(mod,
                                 new[] { "modDependencies", "ModDependencies", "Dependencies", "RequiredMods" });
-                            List<string> loadAfterIds = GetDependencyIds(mod, new[] { "LoadAfter" });
+                            List<string> loadAfterIds = GetLoadAfterIds(mod);
                             List<string> loadBeforeIds = GetLoadBeforeIds(mod);
                             if (requiredModIds.Count > 0)
                                 DrawDependencyLinks(inner, ref y, ManagerTranslation.Get("LMM_0151"),
@@ -396,7 +396,7 @@ namespace Lilly.IntegratedModManager
                 
                             List<string> requiredIds = GetDependencyIds(mod,
                                 new[] { "modDependencies", "ModDependencies", "Dependencies", "RequiredMods" });
-                            List<string> loadAfterIds = GetDependencyIds(mod, new[] { "LoadAfter" });
+                            List<string> loadAfterIds = GetLoadAfterIds(mod);
                             List<string> loadBeforeIds = GetLoadBeforeIds(mod);
                             if (requiredIds.Count > 0)
                                 y += EstimateDependencyLinksHeight(width,
