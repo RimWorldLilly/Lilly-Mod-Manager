@@ -98,9 +98,19 @@ namespace Lilly.IntegratedModManager
 
         private static void OpenPresetFolder()
         {
-            OpenFolderInExplorer(
-                ManagerPresetStorage.GetPresetDirectoryPath(),
-                "관리자 프리셋");
+            try
+            {
+                OpenFolderInExplorer(
+                    ManagerPresetStorage.GetPresetDirectoryPath(),
+                    "관리자 프리셋");
+            }
+            catch (Exception exception)
+            {
+                Log.Warning("[Lilly Mod Manager] 프리셋 폴더 경로 확인 실패: " +
+                    exception);
+                Messages.Message("관리자 프리셋 폴더를 열지 못했습니다.",
+                    MessageTypeDefOf.RejectInput);
+            }
         }
 
         private static void OpenFolderInExplorer(string directory, string displayName)
