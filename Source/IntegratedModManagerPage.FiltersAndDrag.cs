@@ -16,10 +16,18 @@ namespace Lilly.IntegratedModManager
 {
     internal sealed partial class IntegratedModManagerPage
     {
-        private void RefreshVisibleMods()
+        private void RefreshVisibleMods(bool rebuildIssueData = true)
                 {
                     EnsureCurrentSelectionValid();
-                    RebuildLoadOrderIssueIds();
+
+                    // 검색 문자열/필터는 목록과 사이드바에서 공유하는 결과 캐시를 무효화한다.
+                    searchMatchCache.Clear();
+                    RebuildCategoryNameSearchMatches();
+
+                    // 검색어 입력만으로 전체 의존성/오류 검사를 반복하지 않는다.
+                    if (rebuildIssueData)
+                        RebuildLoadOrderIssueIds();
+
                     visibleMods.Clear();
                     if (allModsView)
                     {
@@ -63,7 +71,7 @@ namespace Lilly.IntegratedModManager
                         ManagerCategoryData category = FindCurrentCategory();
                         if (category == null)
                             return;
-        
+
                         for (int folderIndex = 0; folderIndex < category.Folders.Count; folderIndex++)
                         {
                             ManagerFolderData folder = category.Folders[folderIndex];
@@ -77,17 +85,48 @@ namespace Lilly.IntegratedModManager
                             }
                         }
                     }
-        
-                    selectedPackageIds.RemoveWhere(packageId =>
-                        !visibleMods.Any(mod =>
-                            string.Equals(mod.PackageId, packageId, StringComparison.OrdinalIgnoreCase)));
+
+                    // 선택 항목 유지 여부는 매 선택 항목마다 visibleMods를 선형 탐색하지 않는다.
+                    HashSet<string> visiblePackageIds = new HashSet<string>(
+                        visibleMods.Where(mod => mod != null && !mod.PackageId.NullOrEmpty())
+                            .Select(mod => mod.PackageId),
+                        StringComparer.OrdinalIgnoreCase);
+                    selectedPackageIds.RemoveWhere(packageId => !visiblePackageIds.Contains(packageId));
+
                     if (!selectedPackageIds.Contains(primarySelectedPackageId))
                         primarySelectedPackageId = selectedPackageIds.FirstOrDefault();
-                    if (primarySelectedPackageId != null && !visibleMods.Any(mod =>
-                            string.Equals(mod.PackageId, primarySelectedPackageId, StringComparison.OrdinalIgnoreCase)))
+                    if (primarySelectedPackageId != null &&
+                        !visiblePackageIds.Contains(primarySelectedPackageId))
                         primarySelectedPackageId = null;
                 }
-        
+
+        private void RebuildCategoryNameSearchMatches()
+                {
+                    categoryNameSearchMatches.Clear();
+
+                    if (searchScope != SearchScope.All || searchText.NullOrEmpty())
+                        return;
+
+                    string query = searchText.Trim();
+                    if (query.Length == 0)
+                        return;
+
+                    for (int i = 0; i < categories.Count; i++)
+                    {
+                        ManagerCategoryData category = categories[i];
+                        if (category == null || category.ModIds == null ||
+                            !ContainsSearchText(category.Name, query))
+                            continue;
+
+                        for (int modIndex = 0; modIndex < category.ModIds.Count; modIndex++)
+                        {
+                            string packageId = category.ModIds[modIndex];
+                            if (!packageId.NullOrEmpty())
+                                categoryNameSearchMatches.Add(packageId);
+                        }
+                    }
+                }
+
         private void EnsureCurrentSelectionValid()
                 {
                     if (allModsView)
@@ -383,43 +422,54 @@ namespace Lilly.IntegratedModManager
         
         private bool MatchesSearch(ModMetaData mod)
                 {
+                    if (mod == null)
+                        return false;
+
+                    string packageId = mod.PackageId;
+                    bool cachedResult;
+                    if (!packageId.NullOrEmpty() &&
+                        searchMatchCache.TryGetValue(packageId, out cachedResult))
+                        return cachedResult;
+
+                    bool result = MatchesSearchUncached(mod);
+                    if (!packageId.NullOrEmpty())
+                        searchMatchCache[packageId] = result;
+                    return result;
+                }
+
+        private bool MatchesSearchUncached(ModMetaData mod)
+                {
                     if (!MatchesFilter(mod))
                         return false;
-        
+
                     if (searchText.NullOrEmpty())
                         return true;
-        
+
                     string query = searchText.Trim();
                     if (query.Length == 0)
                         return true;
-        
+
                     string displayName = GetDisplayName(mod);
                     switch (searchScope)
                     {
                         case SearchScope.Name:
                             return ContainsSearchText(displayName, query) ||
                                 ContainsSearchText(mod.Name, query);
-        
+
                         case SearchScope.Description:
                             return ContainsSearchText(mod.Description, query);
-        
+
                         case SearchScope.Author:
                             return ContainsSearchText(mod.AuthorsString, query);
-        
+
                         case SearchScope.PackageId:
                             return ContainsSearchText(mod.PackageId, query);
-        
+
                         default:
                             return MatchesAllSearchFields(mod, query);
                     }
                 }
-        
-        private static bool ContainsSearchText(string value, string query)
-                {
-                    return !value.NullOrEmpty() &&
-                        value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
-                }
-        
+
         private bool MatchesAllSearchFields(ModMetaData mod, string query)
                 {
                     ManagerModData state = FindModState(mod.PackageId);
@@ -444,17 +494,9 @@ namespace Lilly.IntegratedModManager
                         }
                     }
         
-                    for (int i = 0; i < categories.Count; i++)
-                    {
-                        ManagerCategoryData category = categories[i];
-                        if (category == null || category.ModIds == null)
-                            continue;
-                        if (ContainsSearchText(category.Name, query) &&
-                            category.ModIds.Any(id => string.Equals(id, mod.PackageId,
-                                StringComparison.OrdinalIgnoreCase)))
-                            return true;
-                    }
-        
+                    if (categoryNameSearchMatches.Contains(mod.PackageId))
+                        return true;
+
                     return false;
                 }
         
