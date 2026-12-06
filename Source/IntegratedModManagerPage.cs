@@ -348,13 +348,36 @@ nextInstalledModRefreshTime =
 
                 for (int i = 0; i < issueLabels.Length; i++)
                 {
-                    GUI.color = issueColors[i];
-                    bool oldEnabled = GUI.enabled;
-                    GUI.enabled = oldEnabled && issueCounts[i] > 0;
-                    if (Widgets.ButtonText(
-                        new Rect(x, 12f, issueWidths[i], 28f), issueLabels[i]))
-                        NavigateToIssueMod(i);
+                    Rect buttonRect = new Rect(x, 12f, issueWidths[i], 28f);
+                    bool buttonEnabled = oldEnabled && issueCounts[i] > 0;
+                    Color accentColor = issueColors[i];
+                    Color backgroundColor = buttonEnabled
+                        ? new Color(
+                            accentColor.r * 0.30f,
+                            accentColor.g * 0.30f,
+                            accentColor.b * 0.30f,
+                            1f)
+                        : new Color(0.15f, 0.15f, 0.15f, 1f);
+
+                    // 버튼 배경에는 어두운 계열색만 적용하고, 글자는 별도로 흰색으로 그린다.
+                    GUI.color = Color.white;
+                    Widgets.DrawBoxSolid(buttonRect, backgroundColor);
+                    if (buttonEnabled)
+                        Widgets.DrawHighlightIfMouseover(buttonRect);
+                    Widgets.DrawBox(buttonRect);
+
+                    GUI.enabled = buttonEnabled;
+                    bool clicked = Widgets.ButtonInvisible(buttonRect);
                     GUI.enabled = oldEnabled;
+
+                    GUI.color = buttonEnabled
+                        ? Color.white
+                        : new Color(0.55f, 0.55f, 0.55f, 1f);
+                    Widgets.Label(buttonRect, issueLabels[i]);
+
+                    if (clicked)
+                        NavigateToIssueMod(i);
+
                     x += issueWidths[i] + buttonGap;
                 }
 
