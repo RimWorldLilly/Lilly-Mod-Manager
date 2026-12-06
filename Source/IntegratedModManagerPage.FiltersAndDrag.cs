@@ -100,6 +100,13 @@ namespace Lilly.IntegratedModManager
                         primarySelectedPackageId = null;
                 }
 
+        private void InvalidateSearchResultsCache(bool categoriesChanged)
+                {
+                    searchMatchCache.Clear();
+                    if (categoriesChanged)
+                        RebuildCategoryNameSearchMatches();
+                }
+
         private void RebuildCategoryNameSearchMatches()
                 {
                     categoryNameSearchMatches.Clear();
