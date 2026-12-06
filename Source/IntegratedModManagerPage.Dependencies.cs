@@ -722,6 +722,8 @@ namespace Lilly.IntegratedModManager
                     activeLoadPositions.Clear();
                     modRowIssueCache.Clear();
                     List<string> activeOrder = new List<string>();
+                    HashSet<string> activeOrderSet =
+                        new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     for (int categoryIndex = 0; categoryIndex < categories.Count; categoryIndex++)
                     {
                         ManagerCategoryData category = categories[categoryIndex];
@@ -739,7 +741,7 @@ namespace Lilly.IntegratedModManager
                                 ManagerModData state = FindModState(packageId);
                                 if (mod != null && (IsProtected(mod) ||
                                     (category.Enabled && state != null && state.Enabled)) &&
-                                    !activeOrder.Contains(mod.PackageId, StringComparer.OrdinalIgnoreCase))
+                                    activeOrderSet.Add(mod.PackageId))
                                     activeOrder.Add(mod.PackageId);
                             }
                         }
