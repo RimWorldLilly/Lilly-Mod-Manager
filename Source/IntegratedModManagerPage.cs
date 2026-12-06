@@ -349,7 +349,8 @@ nextInstalledModRefreshTime =
                 for (int i = 0; i < issueLabels.Length; i++)
                 {
                     Rect buttonRect = new Rect(x, 12f, issueWidths[i], 28f);
-                    bool buttonEnabled = oldEnabled && issueCounts[i] > 0;
+                    bool previousEnabled = GUI.enabled;
+                    bool buttonEnabled = previousEnabled && issueCounts[i] > 0;
                     Color accentColor = issueColors[i];
                     Color backgroundColor = buttonEnabled
                         ? new Color(
@@ -368,7 +369,7 @@ nextInstalledModRefreshTime =
 
                     GUI.enabled = buttonEnabled;
                     bool clicked = Widgets.ButtonInvisible(buttonRect);
-                    GUI.enabled = oldEnabled;
+                    GUI.enabled = previousEnabled;
 
                     GUI.color = buttonEnabled
                         ? Color.white
