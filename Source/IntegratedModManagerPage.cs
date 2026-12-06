@@ -66,6 +66,12 @@ namespace Lilly.IntegratedModManager
         private readonly Dictionary<string, ModMetaData> modsByPackageId =
             new Dictionary<string, ModMetaData>(StringComparer.OrdinalIgnoreCase);
         private readonly List<ModMetaData> visibleMods = new List<ModMetaData>();
+        // 현재 검색 조건의 모드별 판정 결과를 공유해 목록/카테고리/태그에서 중복 계산하지 않는다.
+        private readonly Dictionary<string, bool> searchMatchCache =
+            new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        // 전체 검색에서 카테고리 이름이 검색어와 일치하는 경우의 소속 모드 ID를 미리 모은다.
+        private readonly HashSet<string> categoryNameSearchMatches =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> loadOrderIssuePackageIds =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, int> activeLoadPositions =
@@ -440,7 +446,7 @@ nextInstalledModRefreshTime =
             filterXmlPatch = false;
             filterAddsDefs = false;
             filterUseAnd = true;
-            RefreshVisibleMods();
+            RefreshVisibleMods(rebuildIssueData: false);
 
             List<ModMetaData> orderedMods = GetAllModsSorted();
             int targetIndex = orderedMods.FindIndex(mod => mod != null &&
