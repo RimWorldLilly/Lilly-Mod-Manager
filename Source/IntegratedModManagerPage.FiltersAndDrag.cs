@@ -427,6 +427,13 @@ namespace Lilly.IntegratedModManager
                     return mod.IsCoreMod || mod.Official;
                 }
         
+        private static bool ContainsSearchText(string value, string query)
+                {
+                    return !value.NullOrEmpty() &&
+                        !query.NullOrEmpty() &&
+                        value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+
         private bool MatchesSearch(ModMetaData mod)
                 {
                     if (mod == null)
