@@ -72,7 +72,7 @@ namespace Lilly.IntegratedModManager
                         selectedPackageIds.Clear();
                         primarySelectedPackageId = null;
                         lastSelectedIndex = -1;
-                        RefreshVisibleMods();
+                        RefreshVisibleMods(rebuildIssueData: false);
                     }
         
                     float clearX = searchX + searchWidth + gap;
@@ -83,7 +83,7 @@ namespace Lilly.IntegratedModManager
                         selectedPackageIds.Clear();
                         primarySelectedPackageId = null;
                         lastSelectedIndex = -1;
-                        RefreshVisibleMods();
+                        RefreshVisibleMods(rebuildIssueData: false);
                         GUI.FocusControl("LillyIntegratedModManagerSearch");
                     }
         
@@ -158,7 +158,7 @@ namespace Lilly.IntegratedModManager
                             filterInactive = false;
                         if (inactiveChanged && filterInactive)
                             filterActive = false;
-                        RefreshVisibleMods();
+                        RefreshVisibleMods(rebuildIssueData: false);
                     }
                 }
         
@@ -197,7 +197,7 @@ namespace Lilly.IntegratedModManager
                                 selectedPackageIds.Clear();
                                 primarySelectedPackageId = null;
                                 lastSelectedIndex = -1;
-                                RefreshVisibleMods();
+                                RefreshVisibleMods(rebuildIssueData: false);
                             }));
                     }
                     Find.WindowStack.Add(new FloatMenu(options));
