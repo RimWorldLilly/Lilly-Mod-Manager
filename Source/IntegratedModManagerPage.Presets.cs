@@ -829,6 +829,8 @@ namespace Lilly.IntegratedModManager
         
         private void PersistTagData()
                 {
+                    // 태그 이름 및 모드 태그 배정이 변경되면 모드별 검색 결과를 다시 판정한다.
+                    InvalidateSearchResultsCache(categoriesChanged: false);
                     settings.Tags = tags.Select(tag => tag.Copy()).ToList();
         
                     if (settings.Mods == null)
@@ -860,6 +862,8 @@ namespace Lilly.IntegratedModManager
         
         private void PersistCategoryData()
                 {
+                    // 카테고리 이름/소속 변경은 카테고리 이름 검색 인덱스에도 반영한다.
+                    InvalidateSearchResultsCache(categoriesChanged: true);
                     settings.Categories = categories
                         .Where(category => category != null)
                         .Select(category => category.Copy()).ToList();
