@@ -349,15 +349,30 @@ namespace Lilly.IntegratedModManager
 
         // GUI.TextArea provides Unity's native text selection and Ctrl+C behavior.
         // Ignore its returned value so the displayed mod metadata remains read-only.
+        private static GUISkin cachedSelectableDetailSkin;
+        private static GUIStyle cachedSelectableDetailTextStyle;
+
+        private static GUIStyle GetSelectableDetailTextStyle()
+        {
+            if (cachedSelectableDetailTextStyle == null ||
+                cachedSelectableDetailSkin != GUI.skin)
+            {
+                cachedSelectableDetailSkin = GUI.skin;
+                cachedSelectableDetailTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    wordWrap = true,
+                    richText = false,
+                    alignment = TextAnchor.UpperLeft
+                };
+            }
+
+            return cachedSelectableDetailTextStyle;
+        }
+
+        // GUIStyle은 매 프레임/항목마다 생성하지 않고 현재 GUISkin 기준으로 재사용한다.
         private static void DrawSelectableDetailText(Rect rect, string value)
         {
-            GUIStyle style = new GUIStyle(GUI.skin.label)
-            {
-                wordWrap = true,
-                richText = false,
-                alignment = TextAnchor.UpperLeft
-            };
-            GUI.TextArea(rect, value ?? string.Empty, style);
+            GUI.TextArea(rect, value ?? string.Empty, GetSelectableDetailTextStyle());
         }
 
         private float GetDetailsContentHeight(ModMetaData mod, float width)
