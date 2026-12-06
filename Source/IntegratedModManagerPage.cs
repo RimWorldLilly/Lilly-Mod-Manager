@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -34,6 +34,14 @@ namespace Lilly.IntegratedModManager
         }
 
         // 선행/후행 링크로 이동하기 전의 화면 및 선택 상태를 보관한다.
+        private sealed class TagCountCacheEntry
+        {
+            public int ActiveCount;
+            public int InstalledCount;
+            public int StateEnabledCount;
+            public int StateTotalCount;
+        }
+
         private sealed class DependencyNavigationEntry
         {
             public string PackageId;
@@ -65,6 +73,20 @@ namespace Lilly.IntegratedModManager
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ModMetaData> modsByPackageId =
             new Dictionary<string, ModMetaData>(StringComparer.OrdinalIgnoreCase);
+        // PackageId -> 상태 사전 인덱스. 태그 소속 확인 시 반복되는 전체 상태 목록 검색을 방지한다.
+        private readonly Dictionary<string, ManagerModData> modStatesByPackageId =
+            new Dictionary<string, ManagerModData>(StringComparer.OrdinalIgnoreCase);
+        // 태그 폴더와 통계는 같은 Unity 프레임 안에서만 재사용한다.
+        private readonly Dictionary<ManagerFolderData, List<string>> tagFolderModIdsFrameCache =
+            new Dictionary<ManagerFolderData, List<string>>();
+        private readonly Dictionary<ManagerFolderData, HashSet<string>> tagFolderModIdSetsFrameCache =
+            new Dictionary<ManagerFolderData, HashSet<string>>();
+        private readonly Dictionary<ManagerFolderData, int> tagFolderInstalledCountFrameCache =
+            new Dictionary<ManagerFolderData, int>();
+        private int tagFolderModIdsCacheFrame = -1;
+        private readonly Dictionary<string, TagCountCacheEntry> tagCountCache =
+            new Dictionary<string, TagCountCacheEntry>(StringComparer.OrdinalIgnoreCase);
+        private int tagCountCacheFrame = -1;
         private readonly List<ModMetaData> visibleMods = new List<ModMetaData>();
         // 현재 검색 조건의 모드별 판정 결과를 공유해 목록/카테고리/태그에서 중복 계산하지 않는다.
         private readonly Dictionary<string, bool> searchMatchCache =
@@ -190,6 +212,7 @@ if (persistGeneratedColors)
             categories = settings.Categories.Select(category => category.Copy()).ToList();
             tags = settings.Tags.Select(tag => tag.Copy()).ToList();
             modStates = settings.Mods.Select(mod => mod.Copy()).ToList();
+            RebuildModStateIndex();
             // presets = settings.Presets.Select(preset => preset.Copy()).ToList();
             // 개별 XML 프리셋 읽기 및 기존 프리셋 자동 분리
 presets = ManagerPresetStorage.LoadAndMigrate(settings);
@@ -963,29 +986,11 @@ private int GetActiveCount(ManagerTagData tag)
     if (tag == null)
         return 0;
 
-    int count = 0;
-
-    for (int i = 0; i < modStates.Count; i++)
-    {
-        ManagerModData modData = modStates[i];
-
-        if (modData == null || FindMod(modData.PackageId) == null)
-            continue;
-
-        bool belongsToTag = tag.IsSystem
-            ? modData.TagIds == null || modData.TagIds.Count == 0
-            : modData.TagIds != null && modData.TagIds.Contains(tag.Id);
-
-        if (!belongsToTag)
-            continue;
-
-        ModMetaData mod = FindMod(modData.PackageId);
-
-        if (IsModActiveInManager(mod))
-            count++;
-    }
-
-    return count;
+    EnsureTagCountCache();
+    TagCountCacheEntry counts;
+    return tagCountCache.TryGetValue(tag.Id, out counts)
+        ? counts.ActiveCount
+        : 0;
 }
 
 

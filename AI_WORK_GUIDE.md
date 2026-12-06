@@ -79,7 +79,7 @@
 | `IntegratedModManagerPage.DetailsRendering.cs` | 오른쪽 모드 정보 패널, 상세 정보 및 워크숍 미리보기 |
 | `IntegratedModManagerPage.Dependencies.cs` | 요구 모드/충돌/선행·후행 로드 관계, 로드 순서 검사, 오류 건수 및 오류 탐색 대상 계산 |
 | `IntegratedModManagerPage.Selection.cs` | 단일/다중 선택, 키보드 탐색, 선택 모드 스크롤 |
-| `IntegratedModManagerPage.FiltersAndDrag.cs` | 보이는 모드 목록 갱신, 검색/필터 반영, 드래그 이동 관련 흐름 |
+| `IntegratedModManagerPage.FiltersAndDrag.cs` | 보이는 모드 목록 갱신, 검색/필터 반영, 드래그 이동 관련 흐름. 태그 폴더 PackageId 목록/집합은 프레임 캐시를 사용하고, `FindModState`는 `modStatesByPackageId` 사전 인덱스를 사용하므로 상태 목록을 직접 변경하는 코드는 인덱스 재구축/갱신도 함께 처리한다. |
 | `IntegratedModManagerPage.Search.cs` | 검색창, 검색 범위, 필터 UI |
 | `IntegratedModManagerPage.Sidebar.cs` | 왼쪽 카테고리/태그 사이드바 |
 | `IntegratedModManagerPage.TagsAndFolders.cs` | 태그와 태그 폴더 관련 처리 |

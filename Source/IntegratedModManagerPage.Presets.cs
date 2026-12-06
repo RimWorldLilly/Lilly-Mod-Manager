@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -676,6 +676,8 @@ namespace Lilly.IntegratedModManager
                     tags.AddRange(preset.Tags.Select(tag => tag.Copy()));
                     modStates.Clear();
                     modStates.AddRange(preset.Mods.Select(mod => mod.Copy()));
+                    RebuildModStateIndex();
+                    InvalidateTagDerivedCaches();
                     AddInstalledModsMissingFromPreset();
         
                     currentCategoryId = categories.FirstOrDefault()?.Id;
@@ -716,6 +718,11 @@ namespace Lilly.IntegratedModManager
                                     tags[i].Folders[j].ModIds.RemoveAll(excluded.Contains);
                     int previousStateCount = modStates.Count;
                     modStates.RemoveAll(state => state == null || excluded.Contains(state.PackageId));
+                    if (previousStateCount != modStates.Count)
+                    {
+                        RebuildModStateIndex();
+                        InvalidateTagDerivedCaches();
+                    }
                     changed |= previousStateCount != modStates.Count;
         
                     ManagerCategoryData normalCategory = categories.FirstOrDefault(category =>
@@ -748,6 +755,7 @@ namespace Lilly.IntegratedModManager
                         {
                             state = new ManagerModData(mod.PackageId, mod.Active);
                             modStates.Add(state);
+                            modStatesByPackageId[mod.PackageId] = state;
                             changed = true;
                             if (settings.AutoTagNewMods)
                                 changed |= AddAutomaticTag(state, "auto-new", "신규");

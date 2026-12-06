@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -18,6 +18,7 @@ namespace Lilly.IntegratedModManager
     {
         private void RefreshVisibleMods(bool rebuildIssueData = true)
                 {
+                    InvalidateTagDerivedCaches();
                     EnsureCurrentSelectionValid();
 
                     // 검색 문자열/필터는 목록과 사이드바에서 공유하는 결과 캐시를 무효화한다.
@@ -228,10 +229,25 @@ namespace Lilly.IntegratedModManager
         
         private int GetInstalledCount(ManagerTagData tag, ManagerFolderData folder)
                 {
-                    return GetTagFolderModIds(tag, folder)
-                        .Count(packageId => FindMod(packageId) != null);
+                    if (tag == null || folder == null)
+                        return 0;
+
+                    List<string> packageIds = GetTagFolderModIds(tag, folder);
+                    int cachedCount;
+                    if (tagFolderInstalledCountFrameCache.TryGetValue(folder, out cachedCount))
+                        return cachedCount;
+
+                    int count = 0;
+                    for (int i = 0; i < packageIds.Count; i++)
+                    {
+                        if (FindMod(packageIds[i]) != null)
+                            count++;
+                    }
+
+                    tagFolderInstalledCountFrameCache[folder] = count;
+                    return count;
                 }
-        
+
         private List<string> GetTagFolderModIds(
                     ManagerTagData tag,
                     ManagerFolderData folder)
@@ -239,6 +255,19 @@ namespace Lilly.IntegratedModManager
                     List<string> packageIds = new List<string>();
                     if (tag == null || folder == null)
                         return packageIds;
+
+                    int currentFrame = Time.frameCount;
+                    if (tagFolderModIdsCacheFrame != currentFrame)
+                    {
+                        tagFolderModIdsCacheFrame = currentFrame;
+                        tagFolderModIdsFrameCache.Clear();
+                        tagFolderModIdSetsFrameCache.Clear();
+                        tagFolderInstalledCountFrameCache.Clear();
+                    }
+
+                    List<string> cachedPackageIds;
+                    if (tagFolderModIdsFrameCache.TryGetValue(folder, out cachedPackageIds))
+                        return cachedPackageIds;
 
                     HashSet<string> includedIds =
                         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -259,7 +288,10 @@ namespace Lilly.IntegratedModManager
                     // 특정 태그(특히 마지막 태그)의 목록에서 사라지지 않도록 한다.
                     if (!string.Equals(folder.Id, "uncategorized",
                         StringComparison.OrdinalIgnoreCase))
+                    {
+                        tagFolderModIdsFrameCache[folder] = packageIds;
                         return packageIds;
+                    }
 
                     HashSet<string> assignedToAnotherFolder =
                         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -291,7 +323,40 @@ namespace Lilly.IntegratedModManager
                             packageIds.Add(modData.PackageId);
                     }
 
+                    tagFolderModIdsFrameCache[folder] = packageIds;
                     return packageIds;
+                }
+
+        private bool IsInTagFolder(
+                    ManagerTagData tag,
+                    ManagerFolderData folder,
+                    string packageId)
+                {
+                    if (tag == null || folder == null || packageId.NullOrEmpty())
+                        return false;
+
+                    GetTagFolderModIds(tag, folder);
+
+                    HashSet<string> packageIdSet;
+                    if (!tagFolderModIdSetsFrameCache.TryGetValue(folder, out packageIdSet))
+                    {
+                        packageIdSet = new HashSet<string>(
+                            tagFolderModIdsFrameCache[folder],
+                            StringComparer.OrdinalIgnoreCase);
+                        tagFolderModIdSetsFrameCache[folder] = packageIdSet;
+                    }
+
+                    return packageIdSet.Contains(packageId);
+                }
+
+        private void InvalidateTagDerivedCaches()
+                {
+                    tagFolderModIdsFrameCache.Clear();
+                    tagFolderModIdSetsFrameCache.Clear();
+                    tagFolderInstalledCountFrameCache.Clear();
+                    tagFolderModIdsCacheFrame = -1;
+                    tagCountCache.Clear();
+                    tagCountCacheFrame = -1;
                 }
 
         private float GetFolderListHeight(ManagerCategoryData category)
@@ -403,17 +468,30 @@ namespace Lilly.IntegratedModManager
                     return modData.TagIds != null && modData.TagIds.Contains(tagId);
                 }
         
-        private ManagerModData FindModState(string packageId)
+        private void RebuildModStateIndex()
                 {
+                    modStatesByPackageId.Clear();
                     for (int i = 0; i < modStates.Count; i++)
                     {
-                        if (string.Equals(modStates[i].PackageId, packageId,
-                            StringComparison.OrdinalIgnoreCase))
-                            return modStates[i];
+                        ManagerModData state = modStates[i];
+                        if (state == null || state.PackageId.NullOrEmpty() ||
+                            modStatesByPackageId.ContainsKey(state.PackageId))
+                            continue;
+                        modStatesByPackageId.Add(state.PackageId, state);
                     }
-                    return null;
                 }
-        
+
+        private ManagerModData FindModState(string packageId)
+                {
+                    if (packageId.NullOrEmpty())
+                        return null;
+
+                    ManagerModData state;
+                    return modStatesByPackageId.TryGetValue(packageId, out state)
+                        ? state
+                        : null;
+                }
+
         private ModMetaData FindMod(string packageId)
                 {
                     if (packageId.NullOrEmpty())
@@ -686,26 +764,27 @@ namespace Lilly.IntegratedModManager
                 {
                     if (tagMode)
                     {
-                        ManagerFolderData tagUnfiled = FindFolder(FindCurrentTag(), "uncategorized");
-                        return tagUnfiled != null && GetTagFolderModIds(FindCurrentTag(), tagUnfiled)
-                            .Any(id => string.Equals(id, packageId, StringComparison.OrdinalIgnoreCase));
+                        ManagerTagData currentTag = FindCurrentTag();
+                        ManagerFolderData tagUnfiled = FindFolder(currentTag, "uncategorized");
+                        return tagUnfiled != null &&
+                            IsInTagFolder(currentTag, tagUnfiled, packageId);
                     }
-        
+
                     for (int categoryIndex = 0; categoryIndex < categories.Count; categoryIndex++)
                     {
                         ManagerCategoryData category = categories[categoryIndex];
                         if (category == null || category.Folders == null)
                             continue;
-        
+
                         ManagerFolderData unfiled = FindFolder(category, "uncategorized");
                         if (unfiled != null && unfiled.ModIds.Any(id =>
                             string.Equals(id, packageId, StringComparison.OrdinalIgnoreCase)))
                             return true;
                     }
-        
+
                     return false;
                 }
-        
+
         private void EndModDrag()
                 {
                     isDraggingMod = false;

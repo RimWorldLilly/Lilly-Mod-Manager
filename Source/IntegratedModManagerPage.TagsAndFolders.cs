@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -413,49 +413,117 @@ namespace Lilly.IntegratedModManager
                         {
                             if (tag == null)
                                 return "○";
-                
-                            int enabled = 0;
-                            int total = 0;
+
+                            EnsureTagCountCache();
+                            TagCountCacheEntry counts;
+                            if (!tagCountCache.TryGetValue(tag.Id, out counts) ||
+                                counts.StateTotalCount == 0 ||
+                                counts.StateEnabledCount == 0)
+                                return "○";
+
+                            return counts.StateEnabledCount == counts.StateTotalCount
+                                ? "●"
+                                : "◐";
+                        }
+
+        private void EnsureTagCountCache()
+                        {
+                            int currentFrame = Time.frameCount;
+                            if (tagCountCacheFrame == currentFrame)
+                                return;
+
+                            tagCountCacheFrame = currentFrame;
+                            tagCountCache.Clear();
+
+                            bool hasSystemTag = tags.Any(tag => tag != null && tag.IsSystem);
+                            for (int i = 0; i < tags.Count; i++)
+                            {
+                                ManagerTagData tag = tags[i];
+                                if (tag != null && !tag.Id.NullOrEmpty() &&
+                                    !tagCountCache.ContainsKey(tag.Id))
+                                    tagCountCache.Add(tag.Id, new TagCountCacheEntry());
+                            }
+
+                            HashSet<string> countedTagIds =
+                                new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                             for (int i = 0; i < modStates.Count; i++)
                             {
                                 ManagerModData state = modStates[i];
+                                if (state == null || state.PackageId.NullOrEmpty())
+                                    continue;
+
                                 ModMetaData mod = FindMod(state.PackageId);
-                                if (mod == null || IsProtected(mod))
+                                if (mod == null)
                                     continue;
-                
-                                bool matchesTag = tag.IsSystem
-                                    ? (state.TagIds == null || state.TagIds.Count == 0)
-                                    : (state.TagIds != null && state.TagIds.Contains(tag.Id));
-                                if (!matchesTag)
+
+                                bool isUntagged = state.TagIds == null || state.TagIds.Count == 0;
+                                bool hasCountedTag = isUntagged
+                                    ? hasSystemTag
+                                    : state.TagIds.Any(tagId => !tagId.NullOrEmpty() &&
+                                        tagCountCache.ContainsKey(tagId));
+                                if (!hasCountedTag)
                                     continue;
-                
-                                total++;
-                                if (state.Enabled)
-                                    enabled++;
+
+                                bool isActive = IsModActiveInManager(mod);
+                                bool isProtected = IsProtected(mod);
+
+                                if (isUntagged)
+                                {
+                                    for (int tagIndex = 0; tagIndex < tags.Count; tagIndex++)
+                                    {
+                                        ManagerTagData tag = tags[tagIndex];
+                                        if (tag != null && tag.IsSystem)
+                                            AddTagCount(tag.Id, state, isActive, isProtected);
+                                    }
+                                    continue;
+                                }
+
+                                countedTagIds.Clear();
+                                for (int tagIndex = 0; tagIndex < state.TagIds.Count; tagIndex++)
+                                {
+                                    string tagId = state.TagIds[tagIndex];
+                                    if (tagId.NullOrEmpty() || !tagCountCache.ContainsKey(tagId) ||
+                                        !countedTagIds.Add(tagId))
+                                        continue;
+
+                                    AddTagCount(tagId, state, isActive, isProtected);
+                                }
                             }
-                            if (total == 0 || enabled == 0)
-                                return "○";
-                            return enabled == total ? "●" : "◐";
+                        }
+
+        private void AddTagCount(
+                            string tagId,
+                            ManagerModData state,
+                            bool isActive,
+                            bool isProtected)
+                        {
+                            TagCountCacheEntry counts;
+                            if (!tagCountCache.TryGetValue(tagId, out counts))
+                                return;
+
+                            counts.InstalledCount++;
+                            if (isActive)
+                                counts.ActiveCount++;
+                            if (!isProtected)
+                            {
+                                counts.StateTotalCount++;
+                                if (state.Enabled)
+                                    counts.StateEnabledCount++;
+                            }
                         }
 
         private int GetInstalledCount(ManagerTagData tag)
                         {
                             if (tag == null)
                                 return 0;
-                
-                            int count = 0;
-                            for (int i = 0; i < modStates.Count; i++)
-                            {
-                                ManagerModData modData = modStates[i];
-                                if (modData == null || FindMod(modData.PackageId) == null)
-                                    continue;
-                
-                                bool isTagged = modData.TagIds != null && modData.TagIds.Contains(tag.Id);
-                                bool isUntagged = tag.IsSystem && (modData.TagIds == null || modData.TagIds.Count == 0);
-                                if ((tag.IsSystem && isUntagged) || (!tag.IsSystem && isTagged))
-                                    count++;
-                            }
-                            return count;
+
+                            EnsureTagCountCache();
+                            TagCountCacheEntry counts;
+                            return tagCountCache.TryGetValue(tag.Id, out counts)
+                                ? counts.InstalledCount
+                                : 0;
                         }
+
+
     }
 }
