@@ -53,6 +53,10 @@ namespace Lilly.IntegratedModManager
 
         private static bool TryCreate(bool showResult)
         {
+            // 바탕화면 바로가기는 Windows 전용 COM 기능이다.
+            if (!OperatingSystem.IsWindows())
+                return false;
+
             object shell = null;
             object shortcut = null;
 
@@ -97,10 +101,14 @@ namespace Lilly.IntegratedModManager
             }
             finally
             {
-                if (shortcut != null && Marshal.IsComObject(shortcut))
-                    Marshal.FinalReleaseComObject(shortcut);
-                if (shell != null && Marshal.IsComObject(shell))
-                    Marshal.FinalReleaseComObject(shell);
+                // Windows에서만 COM 객체 해제 API를 호출한다.
+                if (OperatingSystem.IsWindows())
+                {
+                    if (shortcut != null && Marshal.IsComObject(shortcut))
+                        Marshal.FinalReleaseComObject(shortcut);
+                    if (shell != null && Marshal.IsComObject(shell))
+                        Marshal.FinalReleaseComObject(shell);
+                }
             }
         }
     }
