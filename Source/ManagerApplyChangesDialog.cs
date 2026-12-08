@@ -439,10 +439,33 @@ namespace Lilly.IntegratedModManager
             if (target < 0)
                 return;
 
-            float contentHeight = Mathf.Max(viewportHeight, ids.Count * RowHeight);
+            string targetPackageId = ids[target];
+            SetScrollToRow(scrollIndex, target, viewportHeight);
+
+            // 차이 탐색으로 오른쪽 목록을 이동하면 동일 PackageId가 있는 왼쪽 행도 함께 표시한다.
+            // 추가/삭제 항목처럼 반대편에 존재하지 않는 모드는 기존 한쪽 스크롤만 유지한다.
+            int counterpartIndex;
+            int counterpartScrollIndex = scrollIndex == 1 ? 0 : 1;
+            Dictionary<string, int> counterpartPositions =
+                scrollIndex == 1 ? beforePositions : afterPositions;
+            if (counterpartPositions.TryGetValue(targetPackageId, out counterpartIndex))
+            {
+                float counterpartViewportHeight = scrollViewportHeights[counterpartScrollIndex];
+                if (counterpartViewportHeight <= 0f)
+                    counterpartViewportHeight = viewportHeight;
+                SetScrollToRow(
+                    counterpartScrollIndex, counterpartIndex, counterpartViewportHeight);
+            }
+        }
+
+        private void SetScrollToRow(int scrollIndex, int rowIndex, float viewportHeight)
+        {
+            int rowCount = scrollIndex == 0 ? beforeIds.Count : afterIds.Count;
+            float contentHeight = Mathf.Max(viewportHeight, rowCount * RowHeight);
             float maxScroll = Mathf.Max(0f, contentHeight - viewportHeight);
             Vector2 position = scroll[scrollIndex];
-            position.y = Mathf.Clamp(target * RowHeight - (viewportHeight - RowHeight) * 0.5f,
+            position.y = Mathf.Clamp(
+                rowIndex * RowHeight - (viewportHeight - RowHeight) * 0.5f,
                 0f, maxScroll);
             scroll[scrollIndex] = position;
         }
