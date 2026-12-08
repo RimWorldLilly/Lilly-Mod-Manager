@@ -339,9 +339,7 @@ namespace Lilly.IntegratedModManager
                 
                             if (hasActionButtons)
                                 y = actionY + 34f;
-                            string description = mod.Description.NullOrEmpty()
-                                ? ManagerTranslation.Get("LMM_0061")
-                                : WebUtility.HtmlDecode(mod.Description);
+                            string description = GetModDescription(mod);
                             float descriptionHeight = Mathf.Max(80f, Text.CalcHeight(description, inner.width));
                             DrawSelectableDetailText(new Rect(inner.x, y, inner.width, descriptionHeight), description);
                             Widgets.EndScrollView();
@@ -473,9 +471,7 @@ namespace Lilly.IntegratedModManager
                                 y += rows * 34f;
                             }
                 
-                            string description = mod.Description.NullOrEmpty()
-                                ? ManagerTranslation.Get("LMM_0061")
-                                : WebUtility.HtmlDecode(mod.Description);
+                            string description = GetModDescription(mod);
                             y += Mathf.Max(80f, Text.CalcHeight(description, width)) + 4f;
                             return Mathf.Max(y, 100f);
                         }

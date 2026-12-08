@@ -28,6 +28,26 @@ namespace Lilly.IntegratedModManager
                     return mod.Name.NullOrEmpty() ? mod.FolderName : mod.Name;
                 }
         
+        // Workshop 모드는 Steam에 게시된 최신 설명문을 우선 표시한다.
+        // Steam 조회가 완료되기 전이거나 실패하면 로컬 About.xml 설명으로 대체한다.
+        private string GetModDescription(ModMetaData mod)
+        {
+            if (mod == null)
+                return ManagerTranslation.Get("LMM_0061");
+
+            string description = mod.Description;
+            if (mod.OnSteamWorkshop)
+            {
+                description = WorkshopPreviewGallery.GetDescription(
+                    GetCachedWorkshopId(mod), description);
+            }
+
+            if (description.NullOrEmpty())
+                return ManagerTranslation.Get("LMM_0061");
+
+            return WebUtility.HtmlDecode(description);
+        }
+
         private static string GetModVersionText(ModMetaData mod)
                 {
                     if (mod == null)

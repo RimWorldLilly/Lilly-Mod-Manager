@@ -5,6 +5,7 @@ using System.Linq;
 using System.IO;
 using System.Net.Http;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Threading;
 using UnityEngine;
@@ -42,6 +43,16 @@ namespace Lilly.IntegratedModManager
             internal int LastStillDecodeFrame = -1;
         }
 
+        // Steam의 최신 게시물 설명문은 로컬 About.xml과 별개로 변경될 수 있다.
+        // 요청 중복을 막고 일정 시간 동안 결과를 캐시한다.
+        private sealed class WorkshopDescriptionEntry
+        {
+            internal string Description;
+            internal bool HasResult;
+            internal bool Loading;
+            internal DateTime LastRequestedUtc = DateTime.MinValue;
+        }
+
         private static readonly HttpClient Client = new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(12)
@@ -50,6 +61,9 @@ namespace Lilly.IntegratedModManager
             new ConcurrentDictionary<ulong, GalleryEntry>();
         private static readonly ConcurrentDictionary<ulong, WorkshopItemStatus> ItemStatuses =
             new ConcurrentDictionary<ulong, WorkshopItemStatus>();
+        private static readonly ConcurrentDictionary<ulong, WorkshopDescriptionEntry> Descriptions =
+            new ConcurrentDictionary<ulong, WorkshopDescriptionEntry>();
+        private static readonly TimeSpan DescriptionRefreshInterval = TimeSpan.FromMinutes(2);
         private static readonly SemaphoreSlim AvailabilityRequestLimit = new SemaphoreSlim(2, 2);
         // Unix timestamp returned by Steam's GetPublishedFileDetails API.
         // 0 means pending and -1 means the lookup failed.
@@ -92,6 +106,106 @@ private static readonly TimeSpan DiskCacheLifetime =
                 Task.Run(() => LoadAsync(workshopId, entry));
             }
             return entry;
+        }
+
+        // 상세 화면에서 Steam Workshop의 최신 본문을 비동기로 가져온다.
+        // 응답을 받기 전이나 요청 실패 시에는 About.xml의 설명을 대신 표시한다.
+        // 선택된 모드만 요청하므로 전체 구독 모드에 대한 불필요한 API 호출을 피한다.
+        internal static string GetDescription(ulong workshopId, string fallback)
+        {
+            if (workshopId == 0UL)
+                return fallback ?? string.Empty;
+
+            WorkshopDescriptionEntry entry = Descriptions.GetOrAdd(
+                workshopId, _ => new WorkshopDescriptionEntry());
+            bool startRequest = false;
+
+            lock (entry)
+            {
+                DateTime now = DateTime.UtcNow;
+                if (!entry.Loading &&
+                    (entry.LastRequestedUtc == DateTime.MinValue ||
+                     now - entry.LastRequestedUtc >= DescriptionRefreshInterval))
+                {
+                    entry.Loading = true;
+                    entry.LastRequestedUtc = now;
+                    startRequest = true;
+                }
+
+                if (entry.HasResult && !string.IsNullOrEmpty(entry.Description))
+                    return entry.Description;
+            }
+
+            if (startRequest)
+                Task.Run(() => LoadDescriptionAsync(workshopId, entry));
+
+            return fallback ?? string.Empty;
+        }
+
+        private static async Task LoadDescriptionAsync(
+            ulong workshopId,
+            WorkshopDescriptionEntry entry)
+        {
+            bool requestLimitAcquired = false;
+            try
+            {
+                await AvailabilityRequestLimit.WaitAsync().ConfigureAwait(false);
+                requestLimitAcquired = true;
+
+                using (HttpContent content = new FormUrlEncodedContent(new[]
+                {
+                    new KeyValuePair<string, string>("itemcount", "1"),
+                    new KeyValuePair<string, string>("publishedfileids[0]", workshopId.ToString())
+                }))
+                using (HttpResponseMessage response = await Client.PostAsync(
+                    "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
+                    content).ConfigureAwait(false))
+                {
+                    response.EnsureSuccessStatusCode();
+                    string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+                    using (JsonDocument document = JsonDocument.Parse(json))
+                    {
+                        JsonElement responseElement = document.RootElement.GetProperty("response");
+                        JsonElement publishedFiles = responseElement.GetProperty("publishedfiledetails");
+                        if (publishedFiles.ValueKind != JsonValueKind.Array ||
+                            publishedFiles.GetArrayLength() == 0)
+                            throw new InvalidOperationException("Steam returned no Workshop item details.");
+
+                        JsonElement item = publishedFiles[0];
+                        int resultCode = 0;
+                        if (!item.TryGetProperty("result", out JsonElement resultElement) ||
+                            !resultElement.TryGetInt32(out resultCode) ||
+                            resultCode != 1)
+                            throw new InvalidOperationException("Steam could not return this Workshop item.");
+
+                        string description =
+                            item.TryGetProperty("description", out JsonElement descriptionElement) &&
+                            descriptionElement.ValueKind == JsonValueKind.String
+                                ? descriptionElement.GetString()
+                                : string.Empty;
+
+                        lock (entry)
+                        {
+                            entry.Description = description ?? string.Empty;
+                            entry.HasResult = true;
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Steam API에 연결할 수 없을 때는 기존 설명을 유지한다.
+                // 마지막 요청 시각은 유지해 매 프레임 재요청하지 않도록 한다.
+            }
+            finally
+            {
+                if (requestLimitAcquired)
+                    AvailabilityRequestLimit.Release();
+
+                lock (entry)
+                    entry.Loading = false;
+            }
         }
 
         internal static WorkshopItemStatus RequestAvailability(ulong workshopId)

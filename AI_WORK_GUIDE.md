@@ -87,6 +87,7 @@
 | `IntegratedModManagerPage.FolderManagement.cs` | 카테고리 폴더 관리 |
 | `IntegratedModManagerPage.ModContextActions.cs` | 모드 우클릭 메뉴와 컨텍스트 동작 |
 | `IntegratedModManagerPage.ModMetadata.cs` | 표시 이름 등 모드 메타데이터 처리 |
+| `WorkshopPreviewGallery.cs` | Steam Workshop 미리보기 이미지 및 게시물 메타데이터 API 캐시. 상세 화면의 Workshop 설명문은 Steam API의 최신 본문을 우선 사용하고, API 실패 시 로컬 About.xml 설명으로 대체한다. |
 | `IntegratedModManagerPage.Presets.cs` | 변경 적용/취소, 백업, 프리셋 데이터 생성 및 불러오기 |
 | `ManagerApplyChangesDialog.cs` | 적용 전/후 활성 모드 목록 비교, 차이 탐색 및 적용 버튼 |
 | `ManagerPresetLoadDialog.cs` | 프리셋/바닐라 목록 불러오기와 불러오기 전 비교 |
@@ -99,6 +100,13 @@
 2. 데이터 계산은 `Dependencies.cs`, 목록 갱신은 `FiltersAndDrag.cs`, 선택/스크롤은 `Selection.cs` 등 실제 책임 파일에서 확인한다.
 3. 화면은 `Rendering.cs`, `DetailsRendering.cs`, `Search.cs`, `Sidebar.cs` 등에서 확인한다.
 4. 적용/비교 관련 기능이면 `Presets.cs`, `ManagerApplyChangesDialog.cs`, 필요 시 `ManagerPresetLoadDialog.cs`의 생성자 오버로드와 호출부를 모두 확인한다.
+
+### Steam Workshop 설명문 갱신
+
+- 오른쪽 상세 패널의 Workshop 모드 설명문은 Steam의 `GetPublishedFileDetails` API에서 가져온 최신 `description` 값을 우선 표시한다.
+- Steam API 응답은 비동기로 받으며 Workshop ID 기준으로 캐싱한다. 현재 캐시 갱신 간격은 2분이다.
+- 응답 전 또는 요청 실패 시에는 `ModMetaData.Description`(로컬 About.xml 설명)을 fallback으로 사용한다. 따라서 Steam 본문과 로컬 About.xml 설명이 서로 다를 수 있다.
+- 이 동작을 수정할 때 전체 구독 모드에 대해 매 프레임 요청하지 말고, 선택된 Workshop 모드만 요청하도록 유지한다.
 
 ## 4. 사용자와 합의된 게임 UI/UX 규칙
 
