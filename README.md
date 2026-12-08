@@ -1,6 +1,6 @@
 # Lilly Integrated Mod Manager
 
-RimWorld 1.7 mod that adds a dedicated **Mod Manager** button below the language selection button in the right-side link column of the main menu. The original Mods button and vanilla configuration screen remain unchanged; the new button opens this category- and tag-based manager.
+RimWorld 1.7 mod that adds a dedicated **Mod Manager** button below the language selector in the main menu and below the right-side link list in the in-game menu. The original Mods button and vanilla menu actions remain unchanged; the new button opens this category- and tag-based manager.
 
 ## Current features
 - Four categories: Pre/Core/Normal/After-load.
