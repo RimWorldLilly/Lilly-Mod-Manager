@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-메뉴 버튼 패치는 `MainMenuDrawer.DoMainMenuControls(Rect, bool)`의 Postfix에서 처리한다. 메인 메뉴(`ProgramState.Entry`)에서는 오른쪽 링크 열의 언어 선택 버튼 아래에 별도 버튼을 그린다. RimWorld 1.7 원본 구현 기준으로 링크 열의 X 오프셋은 187px, 폭은 145px이며, 언어 선택 버튼은 `webBackgroundYMax + 10px` 위치에서 높이 50px로 표시된다. 모드 관리자 버튼은 언어 선택 버튼 아래에 7px 간격을 두고 같은 크기로 표시한다. 게임 중(`ProgramState.Playing`)에는 언어 선택 버튼이 없으므로 오른쪽 링크 목록(사운드트랙 항목 포함) 아래에 별도 버튼을 그린다. 이때 `MainMenuDrawer.webRect`와 `webBackgroundYMax` 비공개 static 필드를 Harmony `AccessTools.Field`로 읽어 실제 링크 열의 위치와 목록 높이를 기준으로 배치한다. 바닐라 왼쪽 메뉴의 `Mods` 항목 목록이나 게임 중 저장/불러오기/설정/종료 동작은 수정하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+메뉴 버튼 패치는 `MainMenuDrawer.DoMainMenuControls(Rect, bool)`의 Postfix에서 처리한다. 메인 메뉴(`ProgramState.Entry`)에서는 오른쪽 링크 열의 실제 렌더링 높이(`webBackgroundYMax`)를 기준으로 언어 선택 버튼 아래에 간격을 둔 독립 패널과 버튼을 그린다. RimWorld 1.7 원본 구현 기준으로 링크 열의 X 오프셋은 187px, 폭은 145px이며, 언어 선택 버튼은 `webBackgroundYMax + 10px` 위치에서 높이 50px로 표시된다. 모드 관리자 버튼은 언어 선택 버튼 아래 28px 간격의 별도 패널에 표시한다. 버튼 위치는 고정 화면 좌표가 아니라 `webBackgroundYMax`에서 계산하며, 패널 배경으로 영역을 시각적으로 분리한다. 게임 중(`ProgramState.Playing`)에는 언어 선택 버튼이 없으므로 오른쪽 링크 목록(사운드트랙 항목 포함) 아래에 별도 버튼을 그린다. 이때 `MainMenuDrawer.webRect`와 `webBackgroundYMax` 비공개 static 필드를 Harmony `AccessTools.Field`로 읽어 실제 링크 열의 위치와 목록 높이를 기준으로 배치한다. 바닐라 왼쪽 메뉴의 `Mods` 항목 목록이나 게임 중 저장/불러오기/설정/종료 동작은 수정하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 

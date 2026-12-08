@@ -93,7 +93,10 @@ namespace Lilly.IntegratedModManager
     {
         private const float LanguageButtonTopPadding = 10f;
         private const float LanguageButtonHeight = 50f;
-        private const float MainMenuButtonSpacing = 7f;
+        // 메인 메뉴에서는 언어 선택 버튼과 분리된 독립 영역을 확보한다.
+        private const float MainMenuButtonSpacing = 28f;
+        private const float MainMenuButtonHeight = 50f;
+        private const float MainMenuButtonPanelPadding = 5f;
         private const float InGameButtonSpacing = 8f;
         private const float InGameButtonHeight = 42f;
 
@@ -126,14 +129,22 @@ namespace Lilly.IntegratedModManager
 
             if (Current.ProgramState == ProgramState.Entry)
             {
-                // 메인 메뉴: 언어 선택 버튼 바로 아래에 같은 크기로 표시한다.
+                // 메인 메뉴: 링크 목록의 실제 높이와 언어 선택 버튼 아래에
+                // 별도 패널 공간을 두어 다른 모드가 언어 버튼 바로 아래에
+                // 추가하는 버튼과 겹칠 가능성을 줄인다.
+                float linkBottom = webBackgroundYMax;
+                float languageBottom = linkBottom +
+                    LanguageButtonTopPadding + LanguageButtonHeight;
                 buttonRect = new UnityEngine.Rect(
                     __0.x + 187f,
-                    __0.y + webBackgroundYMax +
-                        LanguageButtonTopPadding + LanguageButtonHeight +
-                        MainMenuButtonSpacing,
+                    __0.y + languageBottom + MainMenuButtonSpacing,
                     145f,
-                    LanguageButtonHeight);
+                    MainMenuButtonHeight);
+
+                // 별도 영역을 배경으로 구분한다. 위치는 고정 화면 좌표가 아니라
+                // 바닐라 링크 목록의 실제 렌더링 높이를 기준으로 계산한다.
+                Widgets.DrawWindowBackground(
+                    buttonRect.ExpandedBy(MainMenuButtonPanelPadding));
             }
             else if (Current.ProgramState == ProgramState.Playing)
             {
