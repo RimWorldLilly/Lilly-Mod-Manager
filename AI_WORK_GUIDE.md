@@ -108,6 +108,13 @@
 - 응답 전 또는 요청 실패 시에는 `ModMetaData.Description`(로컬 About.xml 설명)을 fallback으로 사용한다. 따라서 Steam 본문과 로컬 About.xml 설명이 서로 다를 수 있다.
 - 이 동작을 수정할 때 전체 구독 모드에 대해 매 프레임 요청하지 말고, 선택된 Workshop 모드만 요청하도록 유지한다.
 
+### Steam Workshop 본문 업로드
+
+- RimWorld 1.7 원본 `Verse.Steam.Workshop.SetWorkshopItemDataFrom`는 `creating == true`인 신규 항목 생성에서만 `SteamUGC.SetItemDescription`을 호출한다. 기존 항목 업데이트에서는 설명문이 빠질 수 있다.
+- `WorkshopUpdateDescriptionPatch.cs`는 이 메서드의 Postfix에서 `creating == false`일 때 `WorkshopItemHook.Description`을 가져와 SteamUGC의 `SetItemDescription`을 호출한다. 이는 `SubmitItemUpdate` 호출 전에 실행되어야 한다.
+- 이 패치는 Steamworks 어셈블리 및 `SetItemDescription` 메서드를 Reflection으로 찾으므로 게임 프로젝트에 Steamworks DLL 참조를 추가하지 않는다.
+- 수정 시 신규 생성 경로에서 바닐라 설명문 설정을 중복 처리하지 않고, 업데이트 경로에서만 패치가 실행되는지 확인한다.
+
 ## 4. 사용자와 합의된 게임 UI/UX 규칙
 
 다음은 기존 요구사항이다. 새 요청이 명시적으로 변경하지 않는 한 되돌리지 않는다.
