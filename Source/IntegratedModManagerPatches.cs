@@ -91,17 +91,6 @@ namespace Lilly.IntegratedModManager
     [HarmonyPatch]
     internal static class OptionListingUtility_DrawOptionListing_ModManager_Patch
     {
-        private static readonly BindingFlags InstanceFlags =
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-
-        private static readonly FieldInfo OptionLabelField =
-            typeof(ListableOption).GetField("label", InstanceFlags) ??
-            typeof(ListableOption).GetField("Label", InstanceFlags);
-
-        private static readonly PropertyInfo OptionLabelProperty =
-            typeof(ListableOption).GetProperty("label", InstanceFlags) ??
-            typeof(ListableOption).GetProperty("Label", InstanceFlags);
-
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(
@@ -110,20 +99,25 @@ namespace Lilly.IntegratedModManager
                 new[] { typeof(UnityEngine.Rect), typeof(List<ListableOption>) });
         }
 
-        private static void Prefix(List<ListableOption> __0)
+        // DrawOptionListing(Rect rect, List<ListableOption> optList)의 두 번째 인자다.
+        // __0은 Rect이므로 반드시 __1로 목록을 받아야 한다.
+        private static void Prefix(List<ListableOption> __1)
         {
             // 메인 메뉴 외의 옵션 목록에는 영향을 주지 않는다.
-            if (Current.ProgramState != ProgramState.Entry || __0 == null)
+            if (Current.ProgramState != ProgramState.Entry || __1 == null)
                 return;
 
             string vanillaModsLabel = "Mods".Translate().ToString();
             string managerLabel = ManagerTranslation.Get("LMM_0228");
+            if (managerLabel.NullOrEmpty() || managerLabel == "LMM_0228")
+                managerLabel = "Mod Manager";
 
             int modsIndex = -1;
-            for (int i = 0; i < __0.Count; i++)
+            for (int i = 0; i < __1.Count; i++)
             {
-                if (string.Equals(
-                    GetOptionLabel(__0[i]),
+                ListableOption option = __1[i];
+                if (option != null && string.Equals(
+                    option.label,
                     vanillaModsLabel,
                     StringComparison.OrdinalIgnoreCase))
                 {
@@ -136,36 +130,22 @@ namespace Lilly.IntegratedModManager
                 return;
 
             // 같은 목록에 이미 추가되어 있다면 중복 삽입하지 않는다.
-            for (int i = 0; i < __0.Count; i++)
+            for (int i = 0; i < __1.Count; i++)
             {
-                if (string.Equals(
-                    GetOptionLabel(__0[i]),
+                ListableOption option = __1[i];
+                if (option != null && string.Equals(
+                    option.label,
                     managerLabel,
                     StringComparison.OrdinalIgnoreCase))
                     return;
             }
 
-            __0.Insert(
+            __1.Insert(
                 modsIndex + 1,
                 new ListableOption(
                     managerLabel,
                     IntegratedModManagerStartup.OpenModManager,
                     null));
-        }
-
-        private static string GetOptionLabel(ListableOption option)
-        {
-            if (option == null)
-                return null;
-
-            object labelValue = OptionLabelField != null
-                ? OptionLabelField.GetValue(option)
-                : null;
-
-            if (labelValue == null && OptionLabelProperty != null)
-                labelValue = OptionLabelProperty.GetValue(option, null);
-
-            return labelValue == null ? null : labelValue.ToString();
         }
     }
 }

@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-메인 메뉴 버튼 패치는 `OptionListingUtility.DrawOptionListing`의 옵션 목록에 바닐라 `Mods` 항목 다음으로 새 `ListableOption`을 삽입한다. 기존 바닐라 `Mods` 항목의 동작은 변경하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+메인 메뉴 버튼 패치는 `OptionListingUtility.DrawOptionListing(Rect, List<ListableOption>)`의 두 번째 인자 `__1`에 바닐라 `Mods` 항목 다음으로 새 `ListableOption`을 삽입한다. 첫 번째 인자 `__0`은 `Rect`이므로 목록으로 사용하면 안 된다. 기존 바닐라 `Mods` 항목의 동작은 변경하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 
