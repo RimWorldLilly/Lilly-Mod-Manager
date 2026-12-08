@@ -12,7 +12,7 @@
 - 대상 게임: RimWorld 1.7
 - 게임 모드 언어: C#
 - 저장소에는 서로 별도로 빌드되는 두 프로그램이 있다.
-  1. RimWorld 게임 안에서 기본 Mods 화면을 대체하는 모드
+  1. RimWorld 게임 안에서 바닐라 Mods 버튼 아래에 별도 모드 관리자 버튼을 추가하는 모드
   2. 독립 실행형 Windows 데스크톱 앱(EXE)
 - 사용자는 한국어로 요구사항을 전달한다. 작업 설명, 변경 기록, 테스트 결과도 한국어로 보고한다.
 
@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+메인 메뉴 버튼 패치는 `OptionListingUtility.DrawOptionListing`의 옵션 목록에 바닐라 `Mods` 항목 다음으로 새 `ListableOption`을 삽입한다. 기존 바닐라 `Mods` 항목의 동작은 변경하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 
@@ -74,6 +74,7 @@
 | 파일 | 주요 책임 |
 |---|---|
 | `IntegratedModManagerMod.cs` | 모드 진입, 초기화, 설정/ModSettings 관리 |
+| `IntegratedModManagerPatches.cs` | 메인 메뉴의 바닐라 Mods 옵션 바로 아래에 별도 모드 관리자 옵션 추가. 바닐라 모드 설정 화면은 가로채지 않는다. |
 | `IntegratedModManagerPage.cs` | 메인 페이지 상태, 필드, `DoWindowContents`, 상단 상태 영역 및 화면 배치 |
 | `IntegratedModManagerPage.Rendering.cs` | 카테고리/태그/전체 모드 목록 행과 경고·태그 칩 렌더링 |
 | `IntegratedModManagerPage.DetailsRendering.cs` | 오른쪽 모드 정보 패널, 상세 정보 및 워크숍 미리보기 |
