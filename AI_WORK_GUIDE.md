@@ -12,7 +12,7 @@
 - 대상 게임: RimWorld 1.7
 - 게임 모드 언어: C#
 - 저장소에는 서로 별도로 빌드되는 두 프로그램이 있다.
-  1. RimWorld 게임 안에서 바닐라 Mods 버튼 아래에 별도 모드 관리자 버튼을 추가하는 모드
+  1. RimWorld 게임 안에서 메인 메뉴 오른쪽 링크 열의 언어 선택 버튼 아래에 별도 모드 관리자 버튼을 추가하는 모드
   2. 독립 실행형 Windows 데스크톱 앱(EXE)
 - 사용자는 한국어로 요구사항을 전달한다. 작업 설명, 변경 기록, 테스트 결과도 한국어로 보고한다.
 
@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-메인 메뉴 버튼 패치는 `OptionListingUtility.DrawOptionListing(Rect, List<ListableOption>)`의 두 번째 인자 `__1`에 바닐라 `Mods` 항목 다음으로 새 `ListableOption`을 삽입한다. 첫 번째 인자 `__0`은 `Rect`이므로 목록으로 사용하면 안 된다. 기존 바닐라 `Mods` 항목의 동작은 변경하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+메인 메뉴 버튼 패치는 `MainMenuDrawer.DoMainMenuControls(Rect, bool)`의 Postfix에서 오른쪽 링크 열의 언어 선택 버튼 아래에 별도 버튼을 그린다. RimWorld 1.7 원본 구현 기준으로 링크 열의 X 오프셋은 187px, 폭은 145px이며, 언어 선택 버튼은 `webBackgroundYMax + 10px` 위치에서 높이 50px로 표시된다. 모드 관리자 버튼은 언어 선택 버튼 아래에 7px 간격을 두고 같은 크기로 표시한다. `webBackgroundYMax`는 `MainMenuDrawer`의 비공개 static 필드이므로 Harmony `AccessTools.Field`로 읽는다. 바닐라 왼쪽 메뉴의 `Mods` 항목 목록은 수정하지 않으며 기존 Mods 버튼 동작을 그대로 둔다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 
@@ -74,7 +74,7 @@
 | 파일 | 주요 책임 |
 |---|---|
 | `IntegratedModManagerMod.cs` | 모드 진입, 초기화, 설정/ModSettings 관리 |
-| `IntegratedModManagerPatches.cs` | 메인 메뉴의 바닐라 Mods 옵션 바로 아래에 별도 모드 관리자 옵션 추가. 바닐라 모드 설정 화면은 가로채지 않는다. |
+| `IntegratedModManagerPatches.cs` | 메인 메뉴 오른쪽 링크 열에서 언어 선택 버튼 바로 아래에 별도 모드 관리자 버튼 표시. 바닐라 Mods 옵션과 설정 화면은 변경하지 않는다. |
 | `IntegratedModManagerPage.cs` | 메인 페이지 상태, 필드, `DoWindowContents`, 상단 상태 영역 및 화면 배치 |
 | `IntegratedModManagerPage.Rendering.cs` | 카테고리/태그/전체 모드 목록 행과 경고·태그 칩 렌더링 |
 | `IntegratedModManagerPage.DetailsRendering.cs` | 오른쪽 모드 정보 패널, 상세 정보 및 워크숍 미리보기 |

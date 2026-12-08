@@ -1,6 +1,6 @@
 # Lilly Integrated Mod Manager
 
-RimWorld 1.7 mod that adds a dedicated **Mod Manager** button directly below the vanilla **Mods** button on the main menu. The original Mods button and vanilla configuration screen remain unchanged; the new button opens this category- and tag-based manager.
+RimWorld 1.7 mod that adds a dedicated **Mod Manager** button below the language selection button in the right-side link column of the main menu. The original Mods button and vanilla configuration screen remain unchanged; the new button opens this category- and tag-based manager.
 
 ## Current features
 - Four categories: Pre/Core/Normal/After-load.
@@ -48,7 +48,7 @@ Run `build.bat` on Windows with the .NET SDK 10 installed. Since `LoadFolders.xm
 
 ### 게임 내 모드 관리자
 
-메인 메뉴의 기존 바닐라 **Mods** 버튼은 그대로 유지됩니다. 그 바로 아래에 별도의 **모드 관리자** 버튼이 추가되며, 이 버튼으로 통합 모드 관리 화면을 엽니다.
+메인 메뉴의 기존 바닐라 **Mods** 버튼은 그대로 유지됩니다. 오른쪽 링크 열의 언어 선택 버튼 바로 아래에 별도의 **모드 관리자** 버튼이 추가되며, 이 버튼으로 통합 모드 관리 화면을 엽니다.
 
 
 - 모드를 Pre / Core / Normal / After-load 네 가지 카테고리로 분류합니다.
