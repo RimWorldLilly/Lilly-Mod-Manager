@@ -297,21 +297,59 @@ namespace Lilly.IntegratedModManager
             const float gap = 4f;
             float availableWidth = Mathf.Max(100f, width - startX - 34f);
             float buttonWidth = (availableWidth - gap * 3f) / 4f;
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
-            for (int i = 0; i < labels.Length; i++)
+            try
             {
-                Rect buttonRect = new Rect(startX + i * (buttonWidth + gap),
-                    0f, buttonWidth, 30f);
-                GUI.color = colors[i];
-                bool oldEnabled = GUI.enabled;
-                GUI.enabled = oldEnabled && issueNavigationData.Counts[i] > 0 &&
-                    issueNavigationData.PackageIds[i].Count > 0;
-                if (Widgets.ButtonText(buttonRect,
-                    labels[i] + " " + issueNavigationData.Counts[i]))
-                    NavigateToIssue(i);
-                GUI.enabled = oldEnabled;
+                Text.Font = GameFont.Small;
+                Text.Anchor = TextAnchor.MiddleCenter;
+
+                for (int i = 0; i < labels.Length; i++)
+                {
+                    Rect buttonRect = new Rect(startX + i * (buttonWidth + gap),
+                        0f, buttonWidth, 30f);
+                    bool previousEnabled = GUI.enabled;
+                    bool buttonEnabled = previousEnabled &&
+                        issueNavigationData.Counts[i] > 0 &&
+                        issueNavigationData.PackageIds[i].Count > 0;
+                    Color accentColor = colors[i];
+                    Color backgroundColor = buttonEnabled
+                        ? new Color(
+                            accentColor.r * 0.30f,
+                            accentColor.g * 0.30f,
+                            accentColor.b * 0.30f,
+                            1f)
+                        : new Color(0.15f, 0.15f, 0.15f, 1f);
+
+                    // 메인 화면 상단 오류 버튼과 같은 어두운 배경/밝은 글자 대비를 사용한다.
+                    GUI.color = Color.white;
+                    Widgets.DrawBoxSolid(buttonRect, backgroundColor);
+                    if (buttonEnabled)
+                        Widgets.DrawHighlightIfMouseover(buttonRect);
+                    Widgets.DrawBox(buttonRect);
+
+                    GUI.enabled = buttonEnabled;
+                    bool clicked = Widgets.ButtonInvisible(buttonRect);
+                    GUI.enabled = previousEnabled;
+
+                    GUI.color = buttonEnabled
+                        ? Color.white
+                        : new Color(0.55f, 0.55f, 0.55f, 1f);
+                    Widgets.Label(buttonRect,
+                        labels[i] + " " + issueNavigationData.Counts[i]);
+
+                    if (clicked)
+                        NavigateToIssue(i);
+                }
             }
-            GUI.color = oldColor;
+            finally
+            {
+                GUI.enabled = true;
+                GUI.color = oldColor;
+                Text.Font = oldFont;
+                Text.Anchor = oldAnchor;
+            }
         }
 
         private void NavigateToIssue(int issueType)
