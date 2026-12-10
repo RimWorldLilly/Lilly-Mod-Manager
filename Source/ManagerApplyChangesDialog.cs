@@ -494,6 +494,40 @@ namespace Lilly.IntegratedModManager
                 SetScrollToRow(
                     counterpartScrollIndex, counterpartIndex, counterpartViewportHeight);
             }
+            else if (category == 2 && afterIds.Count > 0)
+            {
+                // 제거된 모드는 적용 후 목록에 없으므로, 적용 전 목록에서 가장 가까운
+                // 공통 모드를 찾아 오른쪽 목록도 해당 위치로 이동한다.
+                bool foundCounterpart = false;
+                for (int distance = 1; distance < beforeIds.Count; distance++)
+                {
+                    int previousIndex = target - distance;
+                    if (previousIndex >= 0 &&
+                        afterPositions.TryGetValue(beforeIds[previousIndex], out counterpartIndex))
+                    {
+                        foundCounterpart = true;
+                        break;
+                    }
+
+                    int nextIndex = target + distance;
+                    if (nextIndex < beforeIds.Count &&
+                        afterPositions.TryGetValue(beforeIds[nextIndex], out counterpartIndex))
+                    {
+                        foundCounterpart = true;
+                        break;
+                    }
+                }
+
+                // 목록 전체가 교체되어 공통 모드가 없으면 같은 행番号に近い位置へ移動する。
+                if (!foundCounterpart)
+                    counterpartIndex = Mathf.Clamp(target, 0, afterIds.Count - 1);
+
+                float counterpartViewportHeight = scrollViewportHeights[counterpartScrollIndex];
+                if (counterpartViewportHeight <= 0f)
+                    counterpartViewportHeight = viewportHeight;
+                SetScrollToRow(
+                    counterpartScrollIndex, counterpartIndex, counterpartViewportHeight);
+            }
         }
 
         private void SetScrollToRow(int scrollIndex, int rowIndex, float viewportHeight)
