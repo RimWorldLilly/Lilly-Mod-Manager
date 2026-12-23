@@ -1,0 +1,112 @@
+name: Build and commit mod DLL
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mod-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out mod repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Check out RimWorldModBase reference DLLs
+        uses: actions/checkout@v6
+        with:
+          repository: RimWorldLilly/RimWorldModBase
+          ref: master
+          path: .build/RimWorldModBase
+          sparse-checkout: dll
+          persist-credentials: false
+
+      - name: Set up .NET SDK 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build RimWorld 1.7 mod
+        shell: pwsh
+        run: |
+          $referenceRoot = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
+          foreach ($file in @("Assembly-CSharp.dll", "UnityStubs.dll", "0Harmony.dll")) {
+            if (-not (Test-Path (Join-Path $referenceRoot $file))) {
+              throw "Missing reference DLL: $file"
+            }
+          }
+
+          dotnet build "Source/Lilly.IntegratedModManager.csproj" --configuration Release --nologo `
+            "-p:GameRoot=$referenceRoot" `
+            "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')"
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          if (-not (Test-Path "Assemblies/Lilly.IntegratedModManager.dll")) {
+            throw "Build succeeded but Assemblies/Lilly.IntegratedModManager.dll was not created."
+          }
+
+      - name: Commit built DLL and keep version metadata in sync
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- "Assemblies/Lilly.IntegratedModManager.dll"
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "The built DLL has no changes; no commit is needed."
+            exit 0
+          }
+          if ($LASTEXITCODE -ne 1) {
+            exit $LASTEXITCODE
+          }
+
+          $countText = git rev-list --count HEAD
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not read the complete commit count."
+          }
+          $nextCommitCount = [int]$countText + 1
+
+          $aboutPath = "About/About.xml"
+          $aboutText = [System.IO.File]::ReadAllText($aboutPath)
+          $versionMatch = [regex]::Match($aboutText, '<modVersion[^>]*>(?<version>[^<]+)</modVersion>')
+          if (-not $versionMatch.Success) {
+            throw "Could not find modVersion in About/About.xml."
+          }
+          $versionParts = $versionMatch.Groups["version"].Value.Split(".")
+          if ($versionParts.Length -lt 3) {
+            throw "modVersion must contain major, minor, and patch components."
+          }
+          $newVersion = "$($versionParts[0]).$($versionParts[1]).$nextCommitCount"
+          $newVersionElement = $versionMatch.Value.Replace(
+            $versionMatch.Groups["version"].Value, $newVersion)
+          $aboutText = $aboutText.Replace($versionMatch.Value, $newVersionElement)
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText($aboutPath, $aboutText, $utf8NoBom)
+
+          $changelogPath = "CHANGELOG.txt"
+          $changelogText = [System.IO.File]::ReadAllText($changelogPath)
+          $entry = "v$newVersion`n- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.`n`n"
+          [System.IO.File]::WriteAllText($changelogPath, $entry + $changelogText, $utf8NoBom)
+
+          git add -- "About/About.xml" "CHANGELOG.txt"
+          git commit -m "Build: update Assemblies/Lilly.IntegratedModManager.dll [skip ci]"
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          git push origin "HEAD:$env:GITHUB_REF_NAME"
