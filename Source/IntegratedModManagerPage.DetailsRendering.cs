@@ -300,12 +300,51 @@ namespace Lilly.IntegratedModManager
                             float actionX = inner.x;
                             float actionY = y;
                             bool hasActionButtons = false;
-                            if (GetAvailableModActionCount(mod) > 0)
+                            bool hasAdvancedActions = GetAvailableModActionCount(mod) > 0;
+                            if (hasAdvancedActions)
                             {
-                                DrawDetailActionButton(inner, ref actionX, ref actionY, 140f,
-                                    "MoreActions".Translate(), () => OpenVanillaModActions(mod));
+                                DrawDetailActionGroupHeader(inner, ref actionX, ref actionY, 140f,
+                                    "MoreActions".Translate());
+
+                                if (SteamManager.Initialized && mod.OnSteamWorkshop)
+                                {
+                                    DrawDetailActionButton(inner, ref actionX, ref actionY, 140f,
+                                        "Unsubscribe".Translate(),
+                                        () => ConfirmUnsubscribe(new List<string> { mod.PackageId }));
+                                }
+
+                                string advancedWorkshopUrl = GetWorkshopUrl(mod);
+                                if (advancedWorkshopUrl.NullOrEmpty())
+                                    advancedWorkshopUrl = workshopPageUrl;
+                                if (!advancedWorkshopUrl.NullOrEmpty())
+                                {
+                                    DrawDetailActionButton(inner, ref actionX, ref actionY, 180f,
+                                        "WorkshopPage".Translate(),
+                                        () => OpenUrl(advancedWorkshopUrl));
+                                }
+
+                                if (mod.RootDir != null && !mod.Official)
+                                {
+                                    DrawDetailActionButton(inner, ref actionX, ref actionY, 140f,
+                                        "ModFolder".Translate(), () => OpenModFolder(mod));
+                                }
+
+                                if (!mod.Url.NullOrEmpty())
+                                {
+                                    DrawDetailActionButton(inner, ref actionX, ref actionY, 140f,
+                                        "ModWebsite".Translate(), () => OpenUrl(mod.Url));
+                                }
+
+                                Mod loadedMod = FindLoadedMod(mod);
+                                if (loadedMod != null && !loadedMod.SettingsCategory().NullOrEmpty())
+                                {
+                                    DrawDetailActionButton(inner, ref actionX, ref actionY, 150f,
+                                        "ModOptions".Translate(),
+                                        () => Find.WindowStack.Add(new Dialog_ModSettings(loadedMod)));
+                                }
                                 hasActionButtons = true;
                             }
+
                             ManagerModData selectedModState = FindModState(mod.PackageId);
                             if (!IsProtected(mod) && selectedModState != null)
                             {
@@ -314,22 +353,6 @@ namespace Lilly.IntegratedModManager
                                     () => selectedModState.Enabled = !selectedModState.Enabled);
                                 hasActionButtons = true;
                             }
-                            if (!workshopPageUrl.NullOrEmpty())
-                            {
-                                DrawDetailActionButton(inner, ref actionX, ref actionY, 180f,
-                                    "WorkshopPage".Translate(), () => OpenUrl(workshopPageUrl));
-                                hasActionButtons = true;
-                            }
-                
-                            Mod loadedMod = FindLoadedMod(mod);
-                            if (loadedMod != null && !loadedMod.SettingsCategory().NullOrEmpty())
-                            {
-                                DrawDetailActionButton(inner, ref actionX, ref actionY, 150f,
-                                    "ModOptions".Translate(),
-                                    () => Find.WindowStack.Add(new Dialog_ModSettings(loadedMod)));
-                                hasActionButtons = true;
-                            }
-                
                             if (SteamManager.Initialized && mod.CanToUploadToWorkshop())
                             {
                                 DrawDetailActionButton(inner, ref actionX, ref actionY, 220f,
@@ -443,15 +466,27 @@ namespace Lilly.IntegratedModManager
                 
                             List<float> buttonWidths = new List<float>();
                             if (GetAvailableModActionCount(mod) > 0)
+                            {
                                 buttonWidths.Add(140f);
+                                if (SteamManager.Initialized && mod.OnSteamWorkshop)
+                                    buttonWidths.Add(140f);
+                                string advancedWorkshopUrl = GetWorkshopUrl(mod);
+                                if (advancedWorkshopUrl.NullOrEmpty())
+                                    advancedWorkshopUrl = GetSteamWorkshopPageUrl(mod);
+                                if (!advancedWorkshopUrl.NullOrEmpty())
+                                    buttonWidths.Add(180f);
+                                if (mod.RootDir != null && !mod.Official)
+                                    buttonWidths.Add(140f);
+                                if (!mod.Url.NullOrEmpty())
+                                    buttonWidths.Add(140f);
+                                Mod advancedLoadedMod = FindLoadedMod(mod);
+                                if (advancedLoadedMod != null &&
+                                    !advancedLoadedMod.SettingsCategory().NullOrEmpty())
+                                    buttonWidths.Add(150f);
+                            }
                             ManagerModData selectedState = FindModState(mod.PackageId);
                             if (!IsProtected(mod) && selectedState != null)
                                 buttonWidths.Add(120f);
-                            if (!GetSteamWorkshopPageUrl(mod).NullOrEmpty())
-                                buttonWidths.Add(180f);
-                            Mod loadedMod = FindLoadedMod(mod);
-                            if (loadedMod != null && !loadedMod.SettingsCategory().NullOrEmpty())
-                                buttonWidths.Add(150f);
                             if (SteamManager.Initialized && mod.CanToUploadToWorkshop())
                                 buttonWidths.Add(220f);
                             if (buttonWidths.Count > 0)
@@ -499,6 +534,30 @@ namespace Lilly.IntegratedModManager
                             return lines * lineHeight + 3f;
                         }
 
+        private static void DrawDetailActionGroupHeader(
+                            Rect bounds,
+                            ref float x,
+                            ref float y,
+                            float preferredWidth,
+                            string label)
+                        {
+                            float width = Mathf.Min(preferredWidth, bounds.width);
+                            if (x + width > bounds.xMax && x > bounds.x)
+                            {
+                                x = bounds.x;
+                                y += 34f;
+                            }
+
+                            Rect headerRect = new Rect(x, y, width, 28f);
+                            Widgets.DrawBoxSolid(headerRect, new Color(0.12f, 0.12f, 0.12f, 1f));
+                            Widgets.DrawBox(headerRect);
+                            TextAnchor oldAnchor = Text.Anchor;
+                            Text.Anchor = TextAnchor.MiddleCenter;
+                            Widgets.Label(headerRect, label);
+                            Text.Anchor = oldAnchor;
+                            x += width + 6f;
+                        }
+
         private static void DrawDetailActionButton(
                             Rect bounds,
                             ref float x,
@@ -536,34 +595,6 @@ namespace Lilly.IntegratedModManager
                             if (loadedMod != null && !loadedMod.SettingsCategory().NullOrEmpty())
                                 count++;
                             return count;
-                        }
-
-        private void OpenVanillaModActions(ModMetaData mod)
-                        {
-                            if (mod == null)
-                                return;
-                
-                            List<FloatMenuOption> options = new List<FloatMenuOption>();
-                            string workshopUrl = GetWorkshopUrl(mod);
-                            if (SteamManager.Initialized && mod.OnSteamWorkshop)
-                                options.Add(new FloatMenuOption("Unsubscribe".Translate(),
-                                    () => ConfirmUnsubscribe(new List<string> { mod.PackageId })));
-                            if (!workshopUrl.NullOrEmpty())
-                                options.Add(new FloatMenuOption("WorkshopPage".Translate(),
-                                    () => OpenUrl(workshopUrl)));
-                            if (mod.RootDir != null && !mod.Official)
-                                options.Add(new FloatMenuOption("ModFolder".Translate(),
-                                    () => OpenModFolder(mod)));
-                            if (!mod.Url.NullOrEmpty())
-                                options.Add(new FloatMenuOption("ModWebsite".Translate(),
-                                    () => OpenUrl(mod.Url)));
-                            Mod loadedMod = FindLoadedMod(mod);
-                            if (loadedMod != null && !loadedMod.SettingsCategory().NullOrEmpty())
-                                options.Add(new FloatMenuOption("ModOptions".Translate(),
-                                    () => Find.WindowStack.Add(new Dialog_ModSettings(loadedMod))));
-                
-                            if (options.Count > 0)
-                                Find.WindowStack.Add(new FloatMenu(options));
                         }
 
         private static void OpenWorkshopUploadDialog(ModMetaData mod)

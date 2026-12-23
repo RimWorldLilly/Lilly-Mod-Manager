@@ -94,6 +94,13 @@
 | `ManagerTranslation.cs` | RimWorld 번역 키 조회 |
 | `ManagerUiMetrics.cs` | 게임 UI 스크롤바 등의 크기 측정 |
 
+### 모드 미리보기의 고급 작업 버튼
+
+- 상세 패널의 '고급' 항목은 팝업 메뉴로 열지 않고, 그룹 표시 바로 오른쪽에 구독 취소, Workshop 페이지, 모드 폴더, 웹사이트, 모드 옵션을 개별 버튼으로 항상 표시한다. 펼치기/접기 상태를 만들지 않는다.
+- 버튼의 표시 여부는 기존 메뉴와 동일한 조건을 사용하고, 기존 기능의 동작을 그대로 연결한다.
+- Workshop 페이지와 모드 옵션은 고급 그룹 안에서만 표시해 같은 작업 버튼이 두 번 나타나지 않게 한다. 활성화/비활성화와 Workshop 업로드 버튼은 별도 버튼으로 유지한다.
+- GetDetailsContentHeight()의 버튼 너비·순서·줄바꿈 계산은 실제 렌더링과 동일한 조건을 사용해 버튼이 늘어난 만큼 상세 패널의 스크롤 영역도 정확하게 계산한다.
+
 ### Mod Options 좌표 주의
 
 - `Mod.DoSettingsWindowContents(Rect inRect)`는 바닐라 `Dialog_ModSettings`에서 제목 영역 아래의 본문 사각형을 전달받는다. RimWorld 1.7에서는 `inRect.y`가 40px이다. 옵션 컨트롤을 `y = 0`으로 초기화하거나 `inRect.y`를 무시하면 첫 항목이 창 제목과 겹친다.

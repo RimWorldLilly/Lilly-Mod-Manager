@@ -28,13 +28,12 @@ namespace Lilly.IntegratedModManager
             if (Settings == null)
                 return;
 
-            float x = inRect.x;
-            float y = inRect.y;
+            float y = 0f;
             bool changed = false;
 
             bool improvedLayout = Settings.UseImprovedLayout;
             Widgets.CheckboxLabeled(
-                new UnityEngine.Rect(x, y, inRect.width, 30f),
+                new UnityEngine.Rect(0f, y, inRect.width, 30f),
                 ManagerTranslation.Get("LMM_0191"),
                 ref improvedLayout);
             y += 36f;
@@ -46,7 +45,7 @@ namespace Lilly.IntegratedModManager
 
             bool autoTagNewMods = Settings.AutoTagNewMods;
             Widgets.CheckboxLabeled(
-                new UnityEngine.Rect(x, y, inRect.width, 30f),
+                new UnityEngine.Rect(0f, y, inRect.width, 30f),
                 ManagerTranslation.Get("LMM_0188"),
                 ref autoTagNewMods);
             y += 36f;
@@ -58,7 +57,7 @@ namespace Lilly.IntegratedModManager
 
             bool autoTagUpdatedMods = Settings.AutoTagUpdatedMods;
             Widgets.CheckboxLabeled(
-                new UnityEngine.Rect(x, y, inRect.width, 30f),
+                new UnityEngine.Rect(0f, y, inRect.width, 30f),
                 ManagerTranslation.Get("LMM_0189"),
                 ref autoTagUpdatedMods);
             y += 40f;
@@ -69,7 +68,7 @@ namespace Lilly.IntegratedModManager
             }
 
             if (Widgets.ButtonText(
-                new UnityEngine.Rect(x, y, inRect.width, 34f),
+                new UnityEngine.Rect(0f, y, inRect.width, 34f),
                 ManagerTranslation.Get("LMM_0209")))
             {
                 DesktopShortcut.CreateFromOptions();
