@@ -118,50 +118,64 @@ namespace Lilly.IntegratedModManager
         
         private static string GetWorkshopUrl(ModMetaData mod)
                 {
+                    // Workshop 링크는 전용 메타데이터 또는 게시물 ID로만 만든다.
+                    // ModMetaData.Url은 제작자 웹사이트이므로 절대 Workshop 링크로 사용하지 않는다.
+                    return GetSteamWorkshopPageUrl(mod);
+                }
+
+        private static string GetWorkshopMetadataUrl(ModMetaData mod)
+                {
                     if (mod == null)
                         return string.Empty;
-        
+
                     string[] propertyNames =
                     {
                         "WorkshopUri",
                         "WorkshopUrl",
                         "WorkshopPage",
-                        "SourceUrl",
-                        "Url",
                         "SteamWorkshopUrl"
                     };
-        
-                    foreach (string propertyName in propertyNames)
+
+                    for (int i = 0; i < propertyNames.Length; i++)
                     {
-                        object value = ReadMetadataValue(mod, propertyName);
-                        if (value != null)
-                        {
-                            string text = value.ToString();
-                            if (!text.NullOrEmpty())
-                                return text;
-                        }
+                        object value = ReadMetadataValue(mod, propertyNames[i]);
+                        string text = value == null ? string.Empty : value.ToString();
+                        if (text.NullOrEmpty())
+                            continue;
+
+                        Uri uri;
+                        if (!Uri.TryCreate(text.Trim(), UriKind.Absolute, out uri))
+                            continue;
+
+                        bool steamWebPage =
+                            (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) &&
+                            string.Equals(uri.Host, "steamcommunity.com", StringComparison.OrdinalIgnoreCase) &&
+                            (uri.AbsolutePath.StartsWith("/sharedfiles/filedetails", StringComparison.OrdinalIgnoreCase) ||
+                             uri.AbsolutePath.StartsWith("/workshop/filedetails", StringComparison.OrdinalIgnoreCase));
+
+                        bool steamDeepLink =
+                            string.Equals(uri.Scheme, "steam", StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(uri.Host, "url", StringComparison.OrdinalIgnoreCase) &&
+                            uri.AbsolutePath.StartsWith("/CommunityFilePage/", StringComparison.OrdinalIgnoreCase);
+
+                        if (steamWebPage || steamDeepLink)
+                            return text.Trim();
                     }
-        
+
                     return string.Empty;
                 }
-        
+
         private static string GetSteamWorkshopPageUrl(ModMetaData mod)
                 {
                     if (mod == null)
                         return string.Empty;
-        
+
                     ulong workshopId = GetWorkshopItemId(mod);
                     if (workshopId > 0UL)
                         return "https://steamcommunity.com/sharedfiles/filedetails/?id=" + workshopId;
-        
-                    string[] propertyNames = { "WorkshopUri", "WorkshopUrl", "WorkshopPage", "SteamWorkshopUrl" };
-                    for (int i = 0; i < propertyNames.Length; i++)
-                    {
-                        object value = ReadMetadataValue(mod, propertyNames[i]);
-                        if (value != null && !value.ToString().NullOrEmpty())
-                            return value.ToString();
-                    }
-                    return string.Empty;
+
+                    return GetWorkshopMetadataUrl(mod);
                 }
         
         private int DrawWorkshopGallery(

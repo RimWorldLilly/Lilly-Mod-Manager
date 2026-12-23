@@ -96,10 +96,11 @@
 
 ### 모드 미리보기의 고급 작업 버튼
 
-- 상세 패널의 '고급' 항목은 팝업 메뉴로 열지 않고, 그룹 표시 바로 오른쪽에 구독 취소, Workshop 페이지, 모드 폴더, 웹사이트, 모드 옵션을 개별 버튼으로 항상 표시한다. 펼치기/접기 상태를 만들지 않는다.
-- 버튼의 표시 여부는 기존 메뉴와 동일한 조건을 사용하고, 기존 기능의 동작을 그대로 연결한다.
-- Workshop 페이지와 모드 옵션은 고급 그룹 안에서만 표시해 같은 작업 버튼이 두 번 나타나지 않게 한다. 활성화/비활성화와 Workshop 업로드 버튼은 별도 버튼으로 유지한다.
-- GetDetailsContentHeight()의 버튼 너비·순서·줄바꿈 계산은 실제 렌더링과 동일한 조건을 사용해 버튼이 늘어난 만큼 상세 패널의 스크롤 영역도 정확하게 계산한다.
+- 상세 패널에는 동작하지 않는 '고급' 그룹 제목/버튼을 따로 표시하지 않는다. 구독 취소, Workshop 페이지, 모드 폴더, 웹사이트, 모드 옵션은 조건을 만족할 때 실제 동작하는 개별 버튼으로 바로 표시하고 펼치기/접기 상태를 만들지 않는다.
+- Workshop 페이지 URL은 게시물 ID를 이용해 `https://steamcommunity.com/sharedfiles/filedetails/?id=...`로 생성하거나, `WorkshopUri`, `WorkshopUrl`, `WorkshopPage`, `SteamWorkshopUrl`처럼 Workshop 전용 메타데이터에서만 읽는다. 일반 `ModMetaData.Url`은 제작자 웹사이트 링크이므로 Workshop URL의 대체값으로 사용하지 않는다. `SourceUrl`도 Workshop 주소로 취급하지 않는다.
+- Workshop 링크, 웹사이트 링크, 우클릭 메뉴가 동일한 구분을 사용해야 한다. `GetWorkshopItemId()`는 Workshop 전용 URL만 ID 파싱에 사용해 일반 웹사이트 주소를 잘못 해석하지 않는다.
+- 개별 버튼의 표시 조건과 `GetDetailsContentHeight()`의 버튼 너비·순서·줄바꿈 계산은 동일하게 유지한다. 웹사이트 링크만 존재하는 모드도 웹사이트 버튼이 표시되어야 한다.
+- 활성화/비활성화와 Workshop 업로드 버튼은 고급 작업과 별도 버튼으로 유지한다.
 
 ### Mod Options 좌표 주의
 

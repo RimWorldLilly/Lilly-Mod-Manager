@@ -486,7 +486,7 @@ namespace Lilly.IntegratedModManager
                                     // A Steamworks ID type may not be available outside Steam.
                                 }
                             }
-                            string url = GetWorkshopUrl(mod);
+                            string url = GetWorkshopMetadataUrl(mod);
                             if (!url.NullOrEmpty())
                             {
                                 Match match = Regex.Match(url, @"(?:id=|/)(\d{6,})", RegexOptions.IgnoreCase);

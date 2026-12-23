@@ -303,9 +303,6 @@ namespace Lilly.IntegratedModManager
                             bool hasAdvancedActions = GetAvailableModActionCount(mod) > 0;
                             if (hasAdvancedActions)
                             {
-                                DrawDetailActionGroupHeader(inner, ref actionX, ref actionY, 140f,
-                                    "MoreActions".Translate());
-
                                 if (SteamManager.Initialized && mod.OnSteamWorkshop)
                                 {
                                     DrawDetailActionButton(inner, ref actionX, ref actionY, 140f,
@@ -313,14 +310,11 @@ namespace Lilly.IntegratedModManager
                                         () => ConfirmUnsubscribe(new List<string> { mod.PackageId }));
                                 }
 
-                                string advancedWorkshopUrl = GetWorkshopUrl(mod);
-                                if (advancedWorkshopUrl.NullOrEmpty())
-                                    advancedWorkshopUrl = workshopPageUrl;
-                                if (!advancedWorkshopUrl.NullOrEmpty())
+                                if (!workshopPageUrl.NullOrEmpty())
                                 {
                                     DrawDetailActionButton(inner, ref actionX, ref actionY, 180f,
                                         "WorkshopPage".Translate(),
-                                        () => OpenUrl(advancedWorkshopUrl));
+                                        () => OpenUrl(workshopPageUrl));
                                 }
 
                                 if (mod.RootDir != null && !mod.Official)
@@ -467,13 +461,9 @@ namespace Lilly.IntegratedModManager
                             List<float> buttonWidths = new List<float>();
                             if (GetAvailableModActionCount(mod) > 0)
                             {
-                                buttonWidths.Add(140f);
                                 if (SteamManager.Initialized && mod.OnSteamWorkshop)
                                     buttonWidths.Add(140f);
-                                string advancedWorkshopUrl = GetWorkshopUrl(mod);
-                                if (advancedWorkshopUrl.NullOrEmpty())
-                                    advancedWorkshopUrl = GetSteamWorkshopPageUrl(mod);
-                                if (!advancedWorkshopUrl.NullOrEmpty())
+                                if (!GetSteamWorkshopPageUrl(mod).NullOrEmpty())
                                     buttonWidths.Add(180f);
                                 if (mod.RootDir != null && !mod.Official)
                                     buttonWidths.Add(140f);
@@ -534,30 +524,6 @@ namespace Lilly.IntegratedModManager
                             return lines * lineHeight + 3f;
                         }
 
-        private static void DrawDetailActionGroupHeader(
-                            Rect bounds,
-                            ref float x,
-                            ref float y,
-                            float preferredWidth,
-                            string label)
-                        {
-                            float width = Mathf.Min(preferredWidth, bounds.width);
-                            if (x + width > bounds.xMax && x > bounds.x)
-                            {
-                                x = bounds.x;
-                                y += 34f;
-                            }
-
-                            Rect headerRect = new Rect(x, y, width, 28f);
-                            Widgets.DrawBoxSolid(headerRect, new Color(0.12f, 0.12f, 0.12f, 1f));
-                            Widgets.DrawBox(headerRect);
-                            TextAnchor oldAnchor = Text.Anchor;
-                            Text.Anchor = TextAnchor.MiddleCenter;
-                            Widgets.Label(headerRect, label);
-                            Text.Anchor = oldAnchor;
-                            x += width + 6f;
-                        }
-
         private static void DrawDetailActionButton(
                             Rect bounds,
                             ref float x,
@@ -590,6 +556,8 @@ namespace Lilly.IntegratedModManager
                             if (!GetWorkshopUrl(mod).NullOrEmpty())
                                 count++;
                             if (mod.RootDir != null && !mod.Official)
+                                count++;
+                            if (!mod.Url.NullOrEmpty())
                                 count++;
                             Mod loadedMod = FindLoadedMod(mod);
                             if (loadedMod != null && !loadedMod.SettingsCategory().NullOrEmpty())
