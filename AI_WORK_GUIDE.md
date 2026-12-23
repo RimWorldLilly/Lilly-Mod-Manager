@@ -94,6 +94,11 @@
 | `ManagerTranslation.cs` | RimWorld 번역 키 조회 |
 | `ManagerUiMetrics.cs` | 게임 UI 스크롤바 등의 크기 측정 |
 
+### Mod Options 좌표 주의
+
+- `Mod.DoSettingsWindowContents(Rect inRect)`는 바닐라 `Dialog_ModSettings`에서 제목 영역 아래의 본문 사각형을 전달받는다. RimWorld 1.7에서는 `inRect.y`가 40px이다. 옵션 컨트롤을 `y = 0`으로 초기화하거나 `inRect.y`를 무시하면 첫 항목이 창 제목과 겹친다.
+- 컨트롤 위치는 `inRect.x`, `inRect.y`, `inRect.width`, `inRect.height`를 기준으로 계산한다. 제목 높이를 다시 더하거나 빼지 않는다. 이 모드의 옵션 창처럼 콜백에서 직접 그리는 UI도 같은 원칙을 따른다.
+
 메인 화면을 변경할 때는 보통 다음 흐름을 따라간다.
 
 1. `IntegratedModManagerPage.cs`에서 상태 필드와 호출 위치를 확인한다.

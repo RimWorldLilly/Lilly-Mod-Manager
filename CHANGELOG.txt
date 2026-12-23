@@ -1,3 +1,7 @@
+v5.10.585
+- [수정] 모드 옵션 컨트롤이 타이틀 영역과 겹치지 않도록 전달된 본문 사각형의 좌표를 사용.
+- [빌드] GitHub Actions에 RimWorld 1.7 Release 빌드와 Assemblies DLL 자동 반영 추가.
+
 v5.10.584
 - Update
 
