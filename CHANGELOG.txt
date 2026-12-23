@@ -1,3 +1,6 @@
+v5.10.591
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 v5.10.590
 - [수정] Workshop 버튼이 제작자 웹사이트로 연결되던 원인을 수정하고 Workshop 전용 URL/게시물 ID만 사용.
 - [개선] 동작하지 않는 '고급' 그룹 제목을 제거하고 실제 작업 버튼을 바로 표시.
