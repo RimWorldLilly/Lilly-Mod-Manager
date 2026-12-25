@@ -18,78 +18,40 @@
   <loadAfter>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <description>
-  **English**
+  <description><![CDATA[
+[한국어]
+Lilly - Mod Manager는 RimWorld 1.7에 별도의 모드 관리자 버튼과 통합 관리 화면을 추가합니다. 설치된 모드를 카테고리, 사용자 태그, 폴더로 정리하고 검색·필터·다중 선택으로 활성화 상태와 모드 구성을 관리할 수 있습니다.
 
-Lilly - Mod Manager adds a separate Mod Manager button in its own spaced panel below the language selection button in the main menu. Its position follows the rendered height of the vanilla right-side link list. In the in-game menu, the button appears below the right-side link list. The original Mods button and vanilla menu actions remain unchanged. The new button opens an integrated management interface designed to make organizing, configuring, and maintaining large mod lists easier and more convenient.
+주요 기능:
+• 네 가지 기본 카테고리, 사용자 태그, 카테고리·태그별 폴더 및 드래그 앤 드롭 정리
+• 모드명, PackageId, 제작자, 설명 등 검색과 복합 필터
+• 개별·일괄 활성화 관리 및 의존성 정보를 고려한 정렬
+• 구성 프리셋과 바닐라 모드 목록의 저장·불러오기·삭제
+• 적용 전 편집 초안, 적용 및 변경 취소
+• Core 및 공식 DLC 보호, Workshop 구독 해제와 별도 로컬 파일 관리
 
-Organize your installed mods using categories, custom tags, and folders. Manage mod activation, organize related mods into groups, create configuration presets, and quickly find specific mods without having to navigate through the entire mod list.
+[English]
+Lilly - Mod Manager adds a dedicated button and integrated management screen to RimWorld 1.7. Organize installed mods with categories, user tags, and folders, then manage activation and load-order configuration using search, filters, and multi-selection.
 
-**Main Features**
+Features:
+• Four built-in categories, custom tags, category/tag folders, and drag-and-drop organization
+• Search and combined filters for mod names, PackageIds, authors, and descriptions
+• Individual and bulk activation management with dependency-aware sorting
+• Save, load, overwrite, and delete configuration presets and vanilla mod lists
+• Editable draft with Apply and Cancel
+• Protected Core and official DLC, Workshop unsubscribe requests, and separate local-folder management
 
-- **Custom Categories:** Organize installed mods into four built-in categories. Assign mods to categories to keep different types of mods organized and easy to find.
+[저작권 및 라이선스]
+저작권자: Copyright (C) 2026 Lilly
+라이선스: GNU General Public License v3.0 only (GPL-3.0-only)
+라이선스 전문: https://github.com/RimWorldLilly/Lilly-Mod-Manager/blob/main/LICENSE
 
-- **Custom Tags:** Create and manage your own tags to classify mods according to your preferences. A mod can have multiple tags, allowing you to organize mods using more than one classification system.
+[Copyright & License]
+Copyright holder: Copyright (C) 2026 Lilly
+License: GNU General Public License v3.0 only (GPL-3.0-only)
+Full license text: https://github.com/RimWorldLilly/Lilly-Mod-Manager/blob/main/LICENSE
 
-- **Tag Management:** Add or remove tags from individual mods or multiple selected mods at once. Customize tag background colors to make different tags easier to recognize.
-
-- **Category and Tag Folders:** Organize mods into folders specific to their assigned category or tag. Keep related mods grouped together and maintain a cleaner, more structured mod list.
-
-- **Mod Search:** Quickly find installed mods by searching their display names, PackageIds, or authors.
-
-- **Mod Filtering:** Filter the mod list using activation status, subscription status, tag availability, and other available criteria. Combine multiple filters to narrow down the displayed results.
-
-- **Multi-Selection:** Select multiple mods and perform supported management operations on them together, reducing repetitive work when managing large mod lists.
-
-- **Activation Management:** Enable or disable individual mods, or manage activation for entire categories and tags. Review your selections before applying changes.
-
-- **Configuration Presets:** Save your current mod configuration as a named preset. Load, overwrite, and delete saved presets whenever you need to switch between different mod configurations.
-
-- **Vanilla Mod List Support:** Import and save RimWorld's vanilla mod lists. Manage saved vanilla lists separately from this mod's configuration presets, including loading and deleting them.
-
-- **Apply and Cancel:** Changes are managed as an editable configuration. Loading a preset updates the configuration currently being edited; the changes are saved to RimWorld's mod configuration only when you press Apply. Use Cancel to discard unapplied changes.
-
-- **Core and DLC Protection:** RimWorld Core and DLC entries are protected as essential components and cannot be managed like ordinary mods.
-
-Whether you use a small collection of mods or maintain a large and frequently changing mod list, Lilly - Mod Manager helps you keep your configuration organized and easier to maintain.
-
----
-
-**한국어**
-
-Lilly - Mod Manager는 림월드 메인 메뉴에서 오른쪽 링크 목록의 실제 표시 높이를 기준으로 언어 선택 버튼 아래에 여백이 있는 독립 영역을 확보하고, 그 안에 별도의 '모드 관리자' 버튼을 추가합니다. 게임 중 메뉴에서는 오른쪽 링크 목록 아래에 버튼을 표시합니다. 기존 Mods 버튼과 바닐라 메뉴 동작은 변경하지 않으며, 새 버튼을 누르면 통합 모드 관리 화면이 열립니다.
-
-많은 모드를 사용하는 환경에서도 설치된 모드를 체계적으로 분류하고, 활성화 상태를 관리하며, 원하는 모드를 빠르게 검색하고, 다양한 모드 구성 프리셋을 저장하고 불러올 수 있도록 설계되었습니다.
-
-**주요 기능**
-
-- **사용자 카테고리:** 기본 제공되는 네 가지 카테고리를 이용하여 설치된 모드를 종류별로 분류할 수 있습니다. 모드를 적절한 카테고리에 배치하여 서로 다른 유형의 모드를 체계적으로 관리할 수 있습니다.
-
-- **사용자 태그:** 원하는 이름으로 태그를 생성하고 모드에 지정할 수 있습니다. 하나의 모드에 여러 태그를 지정할 수 있어 다양한 기준으로 모드를 분류할 수 있습니다.
-
-- **태그 관리:** 개별 모드뿐만 아니라 여러 모드를 선택하여 태그를 일괄 추가하거나 제거할 수 있습니다. 태그별 배경색을 직접 지정하여 태그를 시각적으로 구분할 수 있습니다.
-
-- **카테고리 및 태그별 폴더:** 카테고리 또는 태그에 속한 모드를 각각의 폴더로 정리할 수 있습니다. 관련 모드끼리 그룹화하여 대규모 모드 목록도 깔끔하게 관리할 수 있습니다.
-
-- **모드 검색:** 모드 표시 이름, PackageId, 제작자 이름을 기준으로 원하는 모드를 빠르게 검색할 수 있습니다.
-
-- **모드 필터:** 활성화 여부, 구독 여부, 태그 유무 등 제공되는 조건을 기준으로 모드 목록을 필터링할 수 있습니다. 여러 필터 조건을 조합하여 원하는 모드만 표시할 수 있습니다.
-
-- **다중 선택:** 여러 모드를 동시에 선택하고 지원되는 관리 작업을 일괄 적용할 수 있습니다. 모드가 많을 때 반복적인 작업을 줄일 수 있습니다.
-
-- **활성화 관리:** 개별 모드의 활성화 및 비활성화는 물론, 카테고리 또는 태그 단위로 모드 활성화 상태를 관리할 수 있습니다. 적용하기 전에 변경 사항을 확인할 수 있습니다.
-
-- **구성 프리셋:** 현재 모드 구성을 원하는 이름으로 저장할 수 있습니다. 저장한 프리셋은 언제든지 불러오거나 덮어쓰고 삭제할 수 있어 여러 모드 구성 사이를 편리하게 전환할 수 있습니다.
-
-- **바닐라 모드 목록 지원:** 림월드에서 기본적으로 저장하는 바닐라 모드 목록을 불러오거나 새로 저장할 수 있습니다. 이 모드의 구성 프리셋과 바닐라 모드 목록을 별도로 관리하며, 저장된 목록을 불러오거나 삭제할 수 있습니다.
-
-- **적용 및 변경 취소:** 모든 변경 사항은 편집 중인 구성에 반영됩니다. 프리셋을 불러와도 즉시 게임 설정에 저장되지 않으며, 최종적으로 '적용' 버튼을 눌러야 림월드의 모드 설정에 반영됩니다. '변경 취소'를 이용하면 아직 적용하지 않은 변경 사항을 취소할 수 있습니다.
-
-- **Core 및 DLC 보호:** 림월드의 필수 구성 요소인 Core와 DLC는 일반 모드와 구분하여 보호하며, 일반 모드처럼 활성화 상태를 변경할 수 없도록 처리합니다.
-
-소규모 모드 구성부터 수백 개 이상의 모드를 사용하는 대규모 환경까지, Lilly - Mod Manager를 이용하면 복잡한 모드 목록을 더욱 체계적이고 편리하게 관리할 수 있습니다.
-
-More details &amp; source code: https://github.com/RimWorldLilly/Lilly-Mod-Manager#readme
-  </description>
-  <modVersion IgnoreIfNoMatchingField="True">5.10.594</modVersion>
+More details & source code: https://github.com/RimWorldLilly/Lilly-Mod-Manager#readme
+]]></description>
+  <modVersion IgnoreIfNoMatchingField="True">5.10.595</modVersion>
 </ModMetaData>
