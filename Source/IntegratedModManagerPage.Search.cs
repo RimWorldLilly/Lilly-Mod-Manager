@@ -170,6 +170,7 @@ namespace Lilly.IntegratedModManager
                         case SearchScope.Description: return ManagerTranslation.Get("LMM_0183");
                         case SearchScope.Author: return ManagerTranslation.Get("LMM_0184");
                         case SearchScope.PackageId: return "PackageId";
+                        case SearchScope.WorkshopId: return ManagerTranslation.Get("LMM_0229");
                         default: return ManagerTranslation.Get("LMM_0190");
                     }
                 }
@@ -182,7 +183,8 @@ namespace Lilly.IntegratedModManager
                         SearchScope.Name,
                         SearchScope.Description,
                         SearchScope.Author,
-                        SearchScope.PackageId
+                        SearchScope.PackageId,
+                        SearchScope.WorkshopId
                     };
                     List<FloatMenuOption> options = new List<FloatMenuOption>();
                     for (int i = 0; i < scopes.Length; i++)

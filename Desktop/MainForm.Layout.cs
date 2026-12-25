@@ -863,8 +863,9 @@ internal sealed partial class MainForm
                 .Concat(store.Tags.SelectMany(tag => tag.Folders))
                 .Where(folder => folder.ModIds.Contains(mod.PackageId, StringComparer.OrdinalIgnoreCase))
                 .Select(folder => folder.Name));
-            string haystack = string.Join(" ", mod.Name, state.DisplayName, mod.PackageId, mod.Author,
-                mod.Description, mod.Version, currentCategory?.Name, currentTag?.Name, categories, folders, tags);
+            string haystack = string.Join(" ", mod.Name, state.DisplayName, mod.PackageId,
+                mod.PublishedFileId, mod.Author, mod.Description, mod.Version,
+                currentCategory?.Name, currentTag?.Name, categories, folders, tags);
             return haystack.Contains(query, StringComparison.CurrentCultureIgnoreCase);
         }).ToList();
 

@@ -76,6 +76,7 @@ internal sealed class ModEntry
     public string Url { get; set; } = "";
     public List<string> SupportedVersions { get; set; } = [];
     public string Path { get; set; } = "";
+    public string PublishedFileId { get; set; } = "";
     public bool Workshop { get; set; }
     public bool Official { get; set; }
     public bool Active { get; set; }
@@ -442,6 +443,7 @@ internal sealed class ModStore
                 Url = Value(root, "url"),
                 SupportedVersions = ListValues(root, "supportedVersions"),
                 Path = item.Path,
+                PublishedFileId = ReadPublishedFileId(item.Path),
                 Workshop = item.Workshop,
                 Official = item.Official || packageId.StartsWith("ludeon.rimworld", StringComparison.OrdinalIgnoreCase)
             };
@@ -454,6 +456,37 @@ internal sealed class ModStore
                 .Select(e => Value(e, "packageId")).Where(x => x.Length > 0).ToList() ?? [];
             yield return m;
         }
+    }
+
+    private static string ReadPublishedFileId(string modPath)
+    {
+        if (string.IsNullOrWhiteSpace(modPath))
+            return "";
+
+        string[] candidates =
+        [
+            System.IO.Path.Combine(modPath, "About", "PublishedFileId.txt"),
+            System.IO.Path.Combine(modPath, "PublishedFileId.txt")
+        ];
+
+        foreach (string path in candidates)
+        {
+            try
+            {
+                if (!File.Exists(path))
+                    continue;
+
+                string value = File.ReadAllText(path).Trim();
+                if (value.Length > 0)
+                    return value;
+            }
+            catch
+            {
+                // An unreadable optional Workshop ID file must not stop the mod scan.
+            }
+        }
+
+        return "";
     }
 
     private static XElement? Child(XElement? parent, string name) =>

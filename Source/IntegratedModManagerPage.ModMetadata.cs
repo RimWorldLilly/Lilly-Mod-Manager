@@ -27,6 +27,50 @@ namespace Lilly.IntegratedModManager
         
                     return mod.Name.NullOrEmpty() ? mod.FolderName : mod.Name;
                 }
+
+        private string GetWorkshopPublishedFileId(ModMetaData mod)
+        {
+            if (mod == null || mod.PackageId.NullOrEmpty())
+                return string.Empty;
+
+            string cachedId;
+            if (workshopPublishedFileIdCache.TryGetValue(mod.PackageId, out cachedId))
+                return cachedId;
+
+            string publishedFileId = string.Empty;
+            try
+            {
+                if (mod.RootDir != null && mod.RootDir.Exists)
+                {
+                    string rootPath = mod.RootDir.FullName;
+                    string[] candidates =
+                    {
+                        System.IO.Path.Combine(rootPath, "About", "PublishedFileId.txt"),
+                        System.IO.Path.Combine(rootPath, "PublishedFileId.txt")
+                    };
+
+                    for (int i = 0; i < candidates.Length; i++)
+                    {
+                        if (!File.Exists(candidates[i]))
+                            continue;
+
+                        string value = File.ReadAllText(candidates[i]).Trim();
+                        if (!value.NullOrEmpty())
+                        {
+                            publishedFileId = value;
+                            break;
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Workshop ID 파일을 읽을 수 없어도 모드 검색은 계속 동작해야 한다.
+            }
+
+            workshopPublishedFileIdCache[mod.PackageId] = publishedFileId;
+            return publishedFileId;
+        }
         
         // Workshop 모드는 Steam에 게시된 최신 설명문을 우선 표시한다.
         // Steam 조회가 완료되기 전이거나 실패하면 로컬 About.xml 설명으로 대체한다.

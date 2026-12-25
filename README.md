@@ -13,7 +13,7 @@ RimWorld 1.7 mod that adds a dedicated **Mod Manager** button in a separate, spa
 - Toggle activation for all eligible mods in a tag, and add or remove tags from selected mods.
 - Aggregate active, inactive, and mixed state controls for tags and folders.
 - Save, load, and delete named presets containing categories, folders, tags, and activation choices.
-- Search by mod name, display name, PackageId, author, description, version, tags, and category.
+- Search by mod name, display name, PackageId, Steam Workshop ID (`About/PublishedFileId.txt`), author, description, version, tags, and category.
 - Three-column quick folder mover with paging, per-column scrolling, search, favorites, and recent targets.
 - Steam Workshop unsubscribe requests, separate management-list removal, and confirmed local mod-folder deletion.
 - Protected Core and official DLC activation.
@@ -58,7 +58,7 @@ Run `build.bat` on Windows with the .NET SDK 10 installed. Since `LoadFolders.xm
 - 사용자 태그를 만들고 여러 모드에 지정할 수 있습니다.
 - 태그와 폴더의 전체 활성화·비활성화 및 혼합 상태를 확인할 수 있습니다.
 - 카테고리, 폴더, 태그 및 활성화 설정을 포함한 프리셋을 저장·불러오기·삭제할 수 있습니다.
-- 이름, 표시 이름, PackageId, 제작자, 설명, 버전, 태그 및 카테고리로 검색할 수 있습니다.
+- 이름, 표시 이름, PackageId, 창작마당 ID(`About/PublishedFileId.txt`), 제작자, 설명, 버전, 태그 및 카테고리로 검색할 수 있습니다.
 - 빠른 폴더 이동 창에서 검색, 즐겨찾기, 최근 대상 및 여러 열을 이용해 모드를 이동할 수 있습니다.
 - Steam 구독 해제 요청, 관리 목록에서 제거, 로컬 모드 폴더 삭제를 구분해 처리합니다.
 - Core와 공식 DLC는 이동 또는 비활성화로부터 보호합니다.

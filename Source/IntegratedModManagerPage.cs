@@ -30,7 +30,8 @@ namespace Lilly.IntegratedModManager
             Name,
             Description,
             Author,
-            PackageId
+            PackageId,
+            WorkshopId
         }
 
         // 선행/후행 링크로 이동하기 전의 화면 및 선택 상태를 보관한다.
@@ -91,6 +92,9 @@ namespace Lilly.IntegratedModManager
         // 현재 검색 조건의 모드별 판정 결과를 공유해 목록/카테고리/태그에서 중복 계산하지 않는다.
         private readonly Dictionary<string, bool> searchMatchCache =
             new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        // PackageId -> About/PublishedFileId.txt. 파일 I/O는 모드별 최초 검색 때만 수행한다.
+        private readonly Dictionary<string, string> workshopPublishedFileIdCache =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // 전체 검색에서 카테고리 이름이 검색어와 일치하는 경우의 소속 모드 ID를 미리 모은다.
         private readonly HashSet<string> categoryNameSearchMatches =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -928,6 +932,7 @@ private void RefreshInstalledModsIfNeeded()
 
     // 현재 설치된 모드 다시 수집
     modsByPackageId.Clear();
+    workshopPublishedFileIdCache.Clear();
 
     bool newModFound = false;
 

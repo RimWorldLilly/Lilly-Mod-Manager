@@ -557,6 +557,9 @@ namespace Lilly.IntegratedModManager
                         case SearchScope.PackageId:
                             return ContainsSearchText(mod.PackageId, query);
 
+                        case SearchScope.WorkshopId:
+                            return ContainsSearchText(GetWorkshopPublishedFileId(mod), query);
+
                         default:
                             return MatchesAllSearchFields(mod, query);
                     }
@@ -568,6 +571,7 @@ namespace Lilly.IntegratedModManager
                     if (ContainsSearchText(GetDisplayName(mod), query) ||
                         ContainsSearchText(mod.Name, query) ||
                         ContainsSearchText(mod.PackageId, query) ||
+                        ContainsSearchText(GetWorkshopPublishedFileId(mod), query) ||
                         ContainsSearchText(mod.AuthorsString, query) ||
                         ContainsSearchText(state != null ? state.DisplayName : null, query) ||
                         ContainsSearchText(mod.Description, query) ||
