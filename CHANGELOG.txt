@@ -1,3 +1,7 @@
+v5.10.600
+- [진단] System.String XML 역직렬화 실패만 Error에서 Warning으로 낮추고, 다른 Error 로그는 유지.
+- [진단] ModMetaData 초기화 중 현재 모드의 이름, PackageId, 경로와 원본 예외/호출 스택을 함께 기록.
+
 v5.10.599
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 
