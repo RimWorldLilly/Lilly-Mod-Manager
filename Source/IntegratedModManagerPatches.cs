@@ -341,10 +341,10 @@ namespace Lilly.IntegratedModManager
             {
                 builder.AppendLine("  " + value);
             }
-            catch (Exception exception)
+            catch (Exception formatException)
             {
                 builder.AppendLine(
-                    "  (ToString 실패: " + exception.GetType().Name + ")");
+                    "  (ToString 실패: " + formatException.GetType().Name + ")");
             }
         }
 
