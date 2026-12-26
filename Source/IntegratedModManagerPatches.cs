@@ -1,7 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
+using System.Text;
+using System.Xml;
 using HarmonyLib;
 using Verse;
 
@@ -28,6 +31,8 @@ namespace Lilly.IntegratedModManager
         internal static bool RefreshModList()
         {
             bool refreshed = false;
+            string phase = "초기화";
+            string previousPhase = ModMetaDataTraceContext.RefreshPhase;
 
             try
             {
@@ -37,6 +42,9 @@ namespace Lilly.IntegratedModManager
                     BindingFlags.NonPublic;
 
                 // 1. 창작마당 구독 모드 목록 갱신
+                phase = "Verse.Steam.WorkshopItems.RebuildItemsList";
+                ModMetaDataTraceContext.RefreshPhase = phase;
+
                 Type workshopItemsType =
                     typeof(ModLister).Assembly.GetType(
                         "Verse.Steam.WorkshopItems");
@@ -56,6 +64,9 @@ namespace Lilly.IntegratedModManager
                 }
 
                 // 2. 림월드의 실제 설치 모드 목록 갱신
+                phase = "Verse.ModLister.RebuildModList";
+                ModMetaDataTraceContext.RefreshPhase = phase;
+
                 MethodInfo rebuildModMethod =
                     Array.Find(
                         typeof(ModLister).GetMethods(flags),
@@ -71,7 +82,9 @@ namespace Lilly.IntegratedModManager
                 if (!refreshed)
                 {
                     Log.Warning(
-                        "[Lilly Mod Manager] 모드 목록 갱신 함수를 찾지 못했습니다.");
+                        "[Lilly Mod Manager] 모드 목록 갱신 함수를 찾지 못했습니다. " +
+                        "WorkshopItems 타입 존재 여부: " +
+                        (workshopItemsType != null));
                 }
 
                 return refreshed;
@@ -79,21 +92,42 @@ namespace Lilly.IntegratedModManager
             catch (Exception exception)
             {
                 Log.Warning(
-                    "[Lilly Mod Manager] 모드 목록 갱신 실패: " +
+                    "[Lilly Mod Manager] 모드 목록 갱신 실패." +
+                    Environment.NewLine +
+                    "실패 단계: " + phase +
+                    Environment.NewLine +
+                    ModMetaDataTraceContext.Describe() +
+                    Environment.NewLine +
+                    ModMetaDataTraceContext.DescribeXmlContext() +
+                    Environment.NewLine +
+                    "예외:" + Environment.NewLine +
                     exception);
-
                 return false;
+            }
+            finally
+            {
+                ModMetaDataTraceContext.RefreshPhase = previousPhase;
             }
         }
     }
 
-
-    // XML 메타데이터를 읽는 동안 현재 모드를 추적한다.
-    // DirectXmlToObject가 예외를 로그로만 남기는 경우에도 원본 About.xml을 식별할 수 있다.
+    // ModMetaData와 XML 역직렬화의 현재 처리 대상을 스레드 단위로 추적한다.
     internal static class ModMetaDataTraceContext
     {
         [ThreadStatic]
         private static ModMetaData current;
+
+        [ThreadStatic]
+        private static XmlNode currentXmlNode;
+
+        [ThreadStatic]
+        private static string currentXmlTargetType;
+
+        [ThreadStatic]
+        private static string currentXmlMethod;
+
+        [ThreadStatic]
+        private static string currentRefreshPhase;
 
         internal static ModMetaData Current
         {
@@ -101,14 +135,237 @@ namespace Lilly.IntegratedModManager
             set { current = value; }
         }
 
+        internal static string RefreshPhase
+        {
+            get { return currentRefreshPhase; }
+            set { currentRefreshPhase = value; }
+        }
+
+        internal static XmlTraceState PushXmlContext(
+            MethodBase method,
+            object[] args)
+        {
+            XmlTraceState state = new XmlTraceState(
+                currentXmlNode,
+                currentXmlTargetType,
+                currentXmlMethod);
+
+            if (args != null)
+            {
+                for (int i = 0; i < args.Length; i++)
+                {
+                    XmlNode node = args[i] as XmlNode;
+                    if (node != null)
+                    {
+                        currentXmlNode = node;
+                        break;
+                    }
+                }
+            }
+
+            if (method != null)
+            {
+                currentXmlMethod =
+                    (method.DeclaringType == null
+                        ? "(알 수 없는 타입)"
+                        : method.DeclaringType.FullName) +
+                    "." + method.Name;
+
+                if (method.IsGenericMethod)
+                {
+                    currentXmlTargetType = string.Join(
+                        ", ",
+                        method.GetGenericArguments().Select(
+                            type => type.FullName ?? type.Name));
+                }
+                else
+                {
+                    currentXmlTargetType = method.ReturnType == null
+                        ? "(비제네릭)"
+                        : method.ReturnType.FullName;
+                }
+            }
+
+            return state;
+        }
+
+        internal static void RestoreXmlContext(XmlTraceState state)
+        {
+            if (state == null)
+                return;
+
+            currentXmlNode = state.PreviousNode;
+            currentXmlTargetType = state.PreviousTargetType;
+            currentXmlMethod = state.PreviousMethod;
+        }
+
         internal static string Describe()
         {
-            if (current == null)
-                return "현재 모드 정보: 확인할 수 없음";
+            string phase = currentRefreshPhase.NullOrEmpty()
+                ? "(모드 목록 갱신 단계 외부)"
+                : currentRefreshPhase;
 
-            return "모드: " + ReadMember(current, "Name") +
-                " | PackageId: " + ReadMember(current, "PackageId") +
-                " | 경로: " + ReadMember(current, "RootDir");
+            if (current == null)
+            {
+                return "갱신 단계: " + phase +
+                    Environment.NewLine +
+                    "현재 모드 정보: 확인할 수 없음";
+            }
+
+            string rootDir = ReadMember(current, "RootDir");
+            string aboutPath = rootDir == "(알 수 없음)" || rootDir.NullOrEmpty()
+                ? "(경로 확인 불가)"
+                : rootDir.TrimEnd('/', '\\') + "/About/About.xml";
+
+            return "갱신 단계: " + phase +
+                Environment.NewLine +
+                "모드: " + ReadMember(current, "Name") +
+                Environment.NewLine +
+                "PackageId: " + ReadMember(current, "PackageId") +
+                Environment.NewLine +
+                "모드 폴더: " + rootDir +
+                Environment.NewLine +
+                "About.xml: " + aboutPath;
+        }
+
+        internal static string DescribeXmlContext()
+        {
+            if (currentXmlNode == null)
+            {
+                return "XML 변환 정보: 확인할 수 없음";
+            }
+
+            string xml;
+            try
+            {
+                xml = currentXmlNode.OuterXml;
+                if (xml.NullOrEmpty())
+                    xml = currentXmlNode.Value ?? currentXmlNode.InnerText ?? "";
+            }
+            catch (Exception exception)
+            {
+                xml = "(XML 내용 추출 실패: " + exception.GetType().Name + ")";
+            }
+
+            if (xml.Length > 1600)
+                xml = xml.Substring(0, 1600) + "... (생략)";
+
+            return "XML 변환 메서드: " + (currentXmlMethod ?? "(알 수 없음)") +
+                Environment.NewLine +
+                "변환 대상 타입: " + (currentXmlTargetType ?? "(알 수 없음)") +
+                Environment.NewLine +
+                "XML 노드 경로: " + GetNodePath(currentXmlNode) +
+                Environment.NewLine +
+                "XML 노드 내용: " + xml;
+        }
+
+        internal static string DescribeLogArguments(object[] args)
+        {
+            if (args == null || args.Length == 0)
+                return "(로그 인자 없음)";
+
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < args.Length; i++)
+            {
+                builder.Append("인자 [");
+                builder.Append(i);
+                builder.AppendLine("]:");
+                AppendArgument(builder, args[i], 0);
+            }
+
+            return builder.ToString();
+        }
+
+        internal static bool IsStringDeserializationFailure(object[] args)
+        {
+            string details = DescribeLogArguments(args);
+            return details.IndexOf(
+                    "Cannot dynamically create an instance of type 'System.String'",
+                    StringComparison.Ordinal) >= 0 ||
+                details.IndexOf(
+                    "Uninitialized Strings cannot be created",
+                    StringComparison.Ordinal) >= 0;
+        }
+
+        private static void AppendArgument(
+            StringBuilder builder,
+            object value,
+            int depth)
+        {
+            if (value == null)
+            {
+                builder.AppendLine("  (null)");
+                return;
+            }
+
+            Exception exception = value as Exception;
+            if (exception != null)
+            {
+                builder.AppendLine(exception.ToString());
+                return;
+            }
+
+            string text = value as string;
+            if (text != null)
+            {
+                builder.AppendLine("  " + text);
+                return;
+            }
+
+            System.Collections.IEnumerable enumerable =
+                value as System.Collections.IEnumerable;
+
+            if (enumerable != null && depth < 3)
+            {
+                int count = 0;
+                foreach (object item in enumerable)
+                {
+                    if (count >= 20)
+                    {
+                        builder.AppendLine("  ... (나머지 인자 생략)");
+                        break;
+                    }
+
+                    builder.Append("  항목 [");
+                    builder.Append(count);
+                    builder.Append("]: ");
+                    AppendArgument(builder, item, depth + 1);
+                    count++;
+                }
+                return;
+            }
+
+            try
+            {
+                builder.AppendLine("  " + value);
+            }
+            catch (Exception exception)
+            {
+                builder.AppendLine(
+                    "  (ToString 실패: " + exception.GetType().Name + ")");
+            }
+        }
+
+        private static string GetNodePath(XmlNode node)
+        {
+            try
+            {
+                List<string> names = new List<string>();
+                XmlNode currentNode = node;
+                while (currentNode != null)
+                {
+                    if (currentNode.NodeType == XmlNodeType.Element)
+                        names.Add(currentNode.Name);
+                    currentNode = currentNode.ParentNode;
+                }
+
+                names.Reverse();
+                return "/" + string.Join("/", names);
+            }
+            catch
+            {
+                return "(노드 경로 추출 실패)";
+            }
         }
 
         private static string ReadMember(object instance, string memberName)
@@ -138,6 +395,23 @@ namespace Lilly.IntegratedModManager
             }
 
             return "(알 수 없음)";
+        }
+    }
+
+    internal sealed class XmlTraceState
+    {
+        internal readonly XmlNode PreviousNode;
+        internal readonly string PreviousTargetType;
+        internal readonly string PreviousMethod;
+
+        internal XmlTraceState(
+            XmlNode previousNode,
+            string previousTargetType,
+            string previousMethod)
+        {
+            PreviousNode = previousNode;
+            PreviousTargetType = previousTargetType;
+            PreviousMethod = previousMethod;
         }
     }
 
@@ -171,13 +445,69 @@ namespace Lilly.IntegratedModManager
             Exception __exception,
             ModMetaData __state)
         {
+            if (__exception != null)
+            {
+                Log.Warning(
+                    "[Lilly Mod Manager] ModMetaData.Init에서 예외가 전파되었습니다." +
+                    Environment.NewLine +
+                    ModMetaDataTraceContext.Describe() +
+                    Environment.NewLine +
+                    ModMetaDataTraceContext.DescribeXmlContext() +
+                    Environment.NewLine +
+                    __exception);
+            }
+
             ModMetaDataTraceContext.Current = __state;
             return __exception;
         }
     }
 
-    // 특정 XML 문자열 역직렬화 오류만 Error에서 Warning으로 낮춘다.
-    // 다른 Error 로그는 원래 동작과 등급을 그대로 유지한다.
+    // ObjectFromXml의 재귀 호출마다 현재 XML 노드와 변환 대상 타입을 추적한다.
+    [HarmonyPatch]
+    internal static class DirectXmlToObject_TraceContext_Patch
+    {
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            const BindingFlags flags =
+                BindingFlags.Static |
+                BindingFlags.Public |
+                BindingFlags.NonPublic;
+
+            Type xmlType = typeof(ModLister).Assembly.GetType(
+                "Verse.DirectXmlToObject");
+
+            if (xmlType == null)
+                yield break;
+
+            foreach (MethodInfo method in xmlType.GetMethods(flags))
+            {
+                if (method.Name == "ObjectFromXml" ||
+                    method.Name == "ObjectFromXmlReflection")
+                    yield return method;
+            }
+        }
+
+        private static void Prefix(
+            object[] __args,
+            MethodBase __originalMethod,
+            out XmlTraceState __state)
+        {
+            __state = ModMetaDataTraceContext.PushXmlContext(
+                __originalMethod,
+                __args);
+        }
+
+        private static Exception Finalizer(
+            Exception __exception,
+            XmlTraceState __state)
+        {
+            ModMetaDataTraceContext.RestoreXmlContext(__state);
+            return __exception;
+        }
+    }
+
+    // System.String 역직렬화 실패만 Error에서 Warning으로 낮춘다.
+    // 예외가 첫 번째 문자열이 아닌 별도 인자로 전달되는 형식도 검사한다.
     [HarmonyPatch]
     internal static class Log_Error_XmlStringDeserialization_Patch
     {
@@ -202,28 +532,21 @@ namespace Lilly.IntegratedModManager
 
         private static bool Prefix(object[] __args)
         {
-            if (__args == null || __args.Length == 0)
-                return true;
-
-            string message = __args[0] as string;
-            if (message == null ||
-                (message.IndexOf(
-                    "Cannot dynamically create an instance of type 'System.String'",
-                    StringComparison.Ordinal) < 0 &&
-                 message.IndexOf(
-                    "Uninitialized Strings cannot be created",
-                    StringComparison.Ordinal) < 0))
+            if (!ModMetaDataTraceContext.IsStringDeserializationFailure(__args))
                 return true;
 
             Log.Warning(
-                "[Lilly Mod Manager] XML 문자열 역직렬화 경고. " +
+                "[Lilly Mod Manager] XML 문자열 역직렬화 오류 감지." +
+                Environment.NewLine +
                 ModMetaDataTraceContext.Describe() +
                 Environment.NewLine +
-                "원본 예외 및 호출 스택:" +
+                ModMetaDataTraceContext.DescribeXmlContext() +
                 Environment.NewLine +
-                message);
+                "원본 Log.Error 인자:" +
+                Environment.NewLine +
+                ModMetaDataTraceContext.DescribeLogArguments(__args));
 
-            // 이 특정 오류만 원본 Error 로그 출력을 대체한다.
+            // 해당 System.String 역직렬화 오류만 원본 Error 로그 출력을 대체한다.
             return false;
         }
     }
