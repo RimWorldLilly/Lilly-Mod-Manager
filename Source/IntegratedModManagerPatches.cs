@@ -180,9 +180,11 @@ namespace Lilly.IntegratedModManager
                 }
                 else
                 {
-                    currentXmlTargetType = method.ReturnType == null
-                        ? "(비제네릭)"
-                        : method.ReturnType.FullName;
+                    MethodInfo methodInfo = method as MethodInfo;
+                    currentXmlTargetType =
+                        methodInfo == null || methodInfo.ReturnType == null
+                            ? "(비제네릭)"
+                            : methodInfo.ReturnType.FullName;
                 }
             }
 
