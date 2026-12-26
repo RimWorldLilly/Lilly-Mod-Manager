@@ -1,3 +1,6 @@
+v5.10.608
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 - [진단] XML 역직렬화 오류에서 로그의 모든 인자와 예외를 검사해 포맷 인자에 포함된 System.String 생성 실패도 포착.
 - [진단] DirectXmlToObject 재귀 변환의 대상 타입, XML 노드 경로와 XML 내용, 현재 모드 PackageId 및 About.xml 경로를 함께 기록.
 - [진단] 모드 목록 갱신 실패 시 Workshop 목록 갱신/ModLister 재구성 중 어느 단계인지와 전체 예외를 기록.
