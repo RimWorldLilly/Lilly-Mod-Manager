@@ -128,6 +128,17 @@
 - 이 패치는 Steamworks 어셈블리 및 `SetItemDescription` 메서드를 Reflection으로 찾으므로 게임 프로젝트에 Steamworks DLL 참조를 추가하지 않는다.
 - 수정 시 신규 생성 경로에서 바닐라 설명문 설정을 중복 처리하지 않고, 업데이트 경로에서만 패치가 실행되는지 확인한다.
 
+### Mod Options - Workshop 일괄 갱신
+
+- 버튼은 게임 내 모드 옵션인 IntegratedModManagerMod.DoSettingsWindowContents에 둔다. Desktop EXE에는 추가하지 않는다.
+- 대상은 로컬 모드 중 PackageId가 Lilly.로 시작하거나 About.xml 작성자 목록에 Lilly가 있는 모드다.
+- 로컬 모드의 About/PublishedFileId.txt에서 Workshop ID를 읽고, 같은 ID를 가진 설치된 Workshop 사본의 modVersion과 로컬 사본의 modVersion을 비교한다.
+- Workshop 사본을 설치하지 않았거나, 두 버전 중 하나가 숫자 버전으로 해석되지 않으면 비교할 수 없으므로 제외한다.
+- 로컬 버전이 Workshop 사본보다 높은 경우만 업로드한다. Workshop의 더 높은 버전을 로컬의 낮은 버전으로 덮어쓰지 않는다.
+- 업로드는 RimWorld 1.7의 Verse.Steam.Workshop.BakeAndUpload(ModMetaData)를 재사용한다. 여러 항목은 동시에 호출하지 않고 Workshop.OnItemSubmitted 완료 콜백마다 다음 항목을 시작한다.
+- 후보 목록에서 PackageId, Workshop ID, 양쪽 버전을 먼저 보여주고 한 번의 명시적 확인 후 진행한다. 시작 실패 항목과 완료 콜백 수를 구분해 기록한다.
+- Steam Workshop 상세 정보 API에는 modVersion 비교에 사용할 로컬 About.xml 버전이 제공되지 않으므로, 설치된 Workshop 사본이 없을 때 서버 버전을 추측하지 않는다.
+
 ## 4. 사용자와 합의된 게임 UI/UX 규칙
 
 다음은 기존 요구사항이다. 새 요청이 명시적으로 변경하지 않는 한 되돌리지 않는다.

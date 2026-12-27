@@ -231,4 +231,18 @@
   <LMM_0227>Create Workshop collection</LMM_0227>
   <LMM_0228>Mod Manager</LMM_0228>
   <LMM_0229>Workshop ID</LMM_0229>
+  <LMM_0230>Update my Workshop mods</LMM_0230>
+  <LMM_0231>Batch update my Workshop mods</LMM_0231>
+  <LMM_0232>Only Lilly-authored local mods with a PublishedFileId.txt, an installed Workshop copy, and a higher numeric local modVersion are included.</LMM_0232>
+  <LMM_0233>{0} eligible mod(s)</LMM_0233>
+  <LMM_0234>Local {0} &gt; Workshop {1}</LMM_0234>
+  <LMM_0235>Upload all listed mods</LMM_0235>
+  <LMM_0236>No eligible mods found. A Workshop ID, an installed Workshop copy, and a newer numeric local modVersion are required.</LMM_0236>
+  <LMM_0237>Upload these {0} mod(s) to Steam Workshop? Only the listed items will be updated.</LMM_0237>
+  <LMM_0238>Workshop batch update in progress</LMM_0238>
+  <LMM_0239>Uploading {0}/{1}: {2}</LMM_0239>
+  <LMM_0240>Submission callbacks received: {0} / Failed to start: {1}</LMM_0240>
+  <LMM_0241>Batch finished. Submission callbacks: {0}; failed to start: {1}.</LMM_0241>
+  <LMM_0242>Steam is not initialized. Start RimWorld through Steam and try again.</LMM_0242>
+  <LMM_0243>Close</LMM_0243>
 </LanguageData>

@@ -70,6 +70,14 @@ namespace Lilly.IntegratedModManager
 
             if (Widgets.ButtonText(
                 new UnityEngine.Rect(x, y, inRect.width, 34f),
+                ManagerTranslation.Get("LMM_0230")))
+            {
+                WorkshopBatchUpdateWindow.OpenFromOptions();
+            }
+
+            y += 40f;
+            if (Widgets.ButtonText(
+                new UnityEngine.Rect(x, y, inRect.width, 34f),
                 ManagerTranslation.Get("LMM_0209")))
             {
                 DesktopShortcut.CreateFromOptions();

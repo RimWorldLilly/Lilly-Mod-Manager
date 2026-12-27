@@ -20,6 +20,7 @@ RimWorld 1.7 mod that adds a dedicated **Mod Manager** button in a separate, spa
 - Apply changes to the vanilla mod configuration; cancel unapplied changes.
 - Persistent category/tag/folder assignments, collapsed state, and activation choices.
 - Tag definitions, tag folders, and tag assignments are saved immediately and remain when unapplied manager changes are canceled.
+- Mod Options can batch-update Lilly-authored local mods when `PublishedFileId.txt` exists and the local numeric `modVersion` is higher than the installed Workshop copy.
 - Favorite and recent quick-move folders persist in ModSettings.
 
 Newly discovered mods are added to the Normal category. Core and official DLC are protected from moving or disabling. Changes apply on the next game restart.
@@ -61,6 +62,7 @@ Run `build.bat` on Windows with the .NET SDK 10 installed. Since `LoadFolders.xm
 - 이름, 표시 이름, PackageId, 창작마당 ID(`About/PublishedFileId.txt`), 제작자, 설명, 버전, 태그 및 카테고리로 검색할 수 있습니다.
 - 빠른 폴더 이동 창에서 검색, 즐겨찾기, 최근 대상 및 여러 열을 이용해 모드를 이동할 수 있습니다.
 - Steam 구독 해제 요청, 관리 목록에서 제거, 로컬 모드 폴더 삭제를 구분해 처리합니다.
+- 모드 옵션에서 작성자가 Lilly인 로컬 모드를 일괄 갱신할 수 있습니다. `PublishedFileId.txt`가 있고 설치된 창작마당 사본보다 로컬 숫자 `modVersion`이 높은 항목만 대상에 포함합니다.
 - Core와 공식 DLC는 이동 또는 비활성화로부터 보호합니다.
 - 변경 사항을 적용하거나 적용하지 않은 변경 사항을 취소할 수 있습니다.
 - 의존성 정보를 바탕으로 모드를 정렬하고, 적용 전에 로드 순서 문제를 검사합니다.

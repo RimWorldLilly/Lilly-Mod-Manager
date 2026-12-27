@@ -1,3 +1,8 @@
+v5.10.609
+- [기능] 모드 옵션에 Lilly 작성 로컬 모드의 창작마당 일괄 갱신 버튼 추가.
+- [조건] PublishedFileId.txt와 설치된 Workshop 사본의 숫자 modVersion을 대조하고, 로컬 버전이 더 높은 항목만 대상에 포함.
+- [업로드] 기존 RimWorld Workshop 업로드 API를 순차 호출하고 항목별 완료 콜백 및 시작 실패를 기록.
+
 v5.10.608
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 
