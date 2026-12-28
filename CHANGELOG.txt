@@ -1,3 +1,6 @@
+v5.10.632
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 v5.10.618
 - [메인 메뉴] Mod Manager를 별도 좌표 렌더링에서 Lilly Framework MainMenuButtonRegistry 등록 방식으로 변경해 바닐라 타이틀 버튼 열 안에 표시.
 - [스크롤] 타이틀 버튼의 크기 조정과 넘침 스크롤을 Lilly Framework에 위임하고 자체 OptionListingUtility/레이아웃 패치를 제거.
