@@ -21,13 +21,12 @@ namespace Lilly.IntegratedModManager
             if (menuButtonLabel.NullOrEmpty() || menuButtonLabel == "LMM_0228")
                 menuButtonLabel = "Mod Manager";
 
+            // ProgramState.Entry is the title-menu visibility boundary. Do not
+            // additionally require Current.Game == null: some return-to-menu flows
+            // retain a Game reference while the title screen is already active.
             Func<bool> isVisible = () =>
-                Current.ProgramState == ProgramState.Entry &&
-                Current.Game == null;
+                Current.ProgramState == ProgramState.Entry;
 
-            // Register only through the insertion API. Do not fall back to Register(),
-            // because that would place the button at the end of the vanilla list instead
-            // of directly above Mods.
             var registerBefore = typeof(MainMenuButtonRegistry).GetMethod(
                 "RegisterBefore",
                 new[]
@@ -42,14 +41,7 @@ namespace Lilly.IntegratedModManager
                     typeof(Func<bool>)
                 });
 
-            if (registerBefore == null)
-            {
-                Log.Error(
-                    "[Lilly Mod Manager] The installed Lilly Framework is too old for " +
-                    "title-menu insertion. Update Lilly Framework to 1.1.205 or newer. " +
-                    "Mod Manager was not registered as a detached button.");
-            }
-            else
+            if (registerBefore != null)
             {
                 try
                 {
@@ -70,9 +62,34 @@ namespace Lilly.IntegratedModManager
                 catch (Exception exception)
                 {
                     Log.Error(
-                        "[Lilly Mod Manager] Failed to insert Mod Manager before the vanilla Mods button. " +
-                        "No detached button was registered. " + exception);
+                        "[Lilly Mod Manager] Failed to register before the vanilla Mods button. " +
+                        "Falling back to the Framework's normal title-menu registration. " + exception);
+                    MainMenuButtonRegistry.Register(
+                        "Lilly.ModManager.OpenManager",
+                        menuButtonLabel,
+                        IntegratedModManagerStartup.OpenModManager,
+                        null,
+                        100,
+                        isVisible,
+                        null);
                 }
+            }
+            else
+            {
+                Log.Warning(
+                    "[Lilly Mod Manager] The installed Lilly Framework does not provide " +
+                    "RegisterBefore. The Mod Manager button will remain in the shared title-menu " +
+                    "column, but it can only be appended after the vanilla buttons. " +
+                    "Update Lilly Framework to 1.1.205 or newer to place it immediately above Mods.");
+
+                MainMenuButtonRegistry.Register(
+                    "Lilly.ModManager.OpenManager",
+                    menuButtonLabel,
+                    IntegratedModManagerStartup.OpenModManager,
+                    null,
+                    100,
+                    isVisible,
+                    null);
             }
 
             DesktopShortcut.Initialize(content.RootDir);
