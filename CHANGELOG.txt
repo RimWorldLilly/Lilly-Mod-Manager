@@ -1,3 +1,12 @@
+v5.10.645
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.644
+- [수정/메인 메뉴] Framework의 기본 메뉴 목록 탐지를 보강해 Mod Manager 버튼이 누락되지 않도록 수정.
+- [수정/메인 메뉴] 타이틀 화면에서 Current.Game 참조가 남아 있어도 Mod Manager 버튼이 숨겨지지 않도록 표시 조건 수정.
+- [호환성] RegisterBefore 미지원 Framework에서는 같은 버튼 열의 마지막에 fallback 표시.
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 v5.10.643
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 

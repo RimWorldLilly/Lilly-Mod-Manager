@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: RimWorldLilly/Lilly-Framework
-          ref: bad266440380e3338819d9ca74e4bdac49e4782a
+          ref: 9f0b507b9ceb5598ed70ca14e3f606a67d373e5e
           path: .build/Lilly-Framework
           persist-credentials: false
 
@@ -116,7 +116,9 @@ jobs:
           if ($versionParts.Length -lt 3) {
             throw "modVersion must contain major, minor, and patch components."
           }
-          $newVersion = "$($versionParts[0]).$($versionParts[1]).$nextCommitCount"
+          $previousPatch = [int]$versionParts[2]
+          $nextPatch = [Math]::Max($previousPatch + 1, $nextCommitCount)
+          $newVersion = "$($versionParts[0]).$($versionParts[1]).$nextPatch"
           $newVersionElement = $versionMatch.Value.Replace(
             $versionMatch.Groups["version"].Value, $newVersion)
           $aboutText = $aboutText.Replace($versionMatch.Value, $newVersionElement)
