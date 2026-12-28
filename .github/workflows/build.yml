@@ -52,8 +52,6 @@ jobs:
           dotnet build ".build/Lilly-Framework/Source/LillyFramework.csproj" --configuration Release --nologo `
             "-p:GameRoot=$referenceRoot" `
             "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')" `
-            "-p:FrameworkPath=$frameworkAssembly"
-
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
@@ -75,7 +73,8 @@ jobs:
 
           dotnet build "Source/Lilly.IntegratedModManager.csproj" --configuration Release --nologo `
             "-p:GameRoot=$referenceRoot" `
-            "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')"
+            "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')" `
+            "-p:FrameworkPath=$frameworkAssembly"
 
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
