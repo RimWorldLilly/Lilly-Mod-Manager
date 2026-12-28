@@ -553,255 +553,61 @@ namespace Lilly.IntegratedModManager
         }
     }
 
-    // Pawn Editor가 같은 메인 메뉴 레이아웃을 제공하는지 확인한다.
-    // 함께 설치된 경우 두 모드가 MainMenuDrawer/OptionListingUtility를 중복 변경하지 않게 한다.
-    internal static class MainMenuHarmonyCompatibility
-    {
-        internal static bool HasPawnEditorPrefix(
-            MethodBase originalMethod,
-            string methodName)
-        {
-            if (originalMethod == null)
-                return false;
+    // 타이틀 화면의 버튼은 Lilly Framework의 MainMenuButtonRegistry가
+// 바닐라 기본 옵션 목록과 함께 렌더링한다. 이 패치는 게임 중 전용 버튼만 유지한다.
+[HarmonyPatch(typeof(RimWorld.MainMenuDrawer), "DoMainMenuControls")]
+internal static class MainMenuDrawer_InGameModManagerButton_Patch
+{
+    private const float InGameButtonSpacing = 8f;
+    private const float InGameButtonHeight = 42f;
 
-            var patchInfo = Harmony.GetPatchInfo(originalMethod);
-            return patchInfo != null &&
-                patchInfo.Prefixes != null &&
-                patchInfo.Prefixes.Any(patch =>
-                    patch.PatchMethod != null &&
-                    patch.PatchMethod.Name == methodName &&
-                    patch.PatchMethod.DeclaringType != null &&
-                    patch.PatchMethod.DeclaringType.FullName ==
-                        "PawnEditor.PawnEditorTitleSandbox");
+    private static readonly FieldInfo WebBackgroundYMaxField =
+        AccessTools.Field(
+            typeof(RimWorld.MainMenuDrawer),
+            "webBackgroundYMax");
+
+    private static readonly FieldInfo WebRectField =
+        AccessTools.Field(
+            typeof(RimWorld.MainMenuDrawer),
+            "webRect");
+
+    private static void Postfix(UnityEngine.Rect __0)
+    {
+        if (Current.ProgramState != ProgramState.Playing ||
+            WebBackgroundYMaxField == null ||
+            WebRectField == null)
+            return;
+
+        object yMaxValue = WebBackgroundYMaxField.GetValue(null);
+        if (!(yMaxValue is float))
+            return;
+
+        object webRectValue = WebRectField.GetValue(null);
+        if (!(webRectValue is UnityEngine.Rect))
+            return;
+
+        UnityEngine.Rect webRect = (UnityEngine.Rect)webRectValue;
+        UnityEngine.Rect buttonRect = new UnityEngine.Rect(
+            __0.x + webRect.x,
+            __0.y + (float)yMaxValue + InGameButtonSpacing,
+            webRect.width,
+            InGameButtonHeight);
+
+        string managerLabel = ManagerTranslation.Get("LMM_0228");
+        if (managerLabel.NullOrEmpty() || managerLabel == "LMM_0228")
+            managerLabel = "Mod Manager";
+
+        if (Widgets.ButtonText(
+            buttonRect,
+            managerLabel,
+            true,
+            true,
+            true,
+            null))
+        {
+            IntegratedModManagerStartup.OpenModManager();
         }
     }
-
-    // 메인 메뉴 옵션 영역을 확장한다. Pawn Editor가 설치되어 있으면 그쪽의 동일한
-    // 확장 처리를 사용해 두 Prefix가 좌표를 누적 변경하지 않도록 한다.
-    [HarmonyPatch(typeof(RimWorld.MainMenuDrawer), "DoMainMenuControls")]
-    internal static class MainMenuDrawer_ModManagerMenuLayout_Patch
-    {
-        private const float MainMenuExtraWidth = 60f;
-        private const float MainMenuExtraHeight = 80f;
-        private const float InGameButtonSpacing = 8f;
-        private const float InGameButtonHeight = 42f;
-
-        private static readonly FieldInfo WebBackgroundYMaxField =
-            AccessTools.Field(
-                typeof(RimWorld.MainMenuDrawer),
-                "webBackgroundYMax");
-
-        private static readonly FieldInfo WebRectField =
-            AccessTools.Field(
-                typeof(RimWorld.MainMenuDrawer),
-                "webRect");
-
-        [HarmonyPriority(Priority.First)]
-        private static void Prefix(
-            ref UnityEngine.Rect __0,
-            MethodBase __originalMethod)
-        {
-            if (Current.ProgramState != ProgramState.Entry ||
-                Current.Game != null ||
-                MainMenuHarmonyCompatibility.HasPawnEditorPrefix(
-                    __originalMethod,
-                    "ExpandMainMenuControls"))
-                return;
-
-            __0.x -= MainMenuExtraWidth;
-            __0.width += MainMenuExtraWidth;
-
-            // 위쪽으로 영역을 넓혀 하단의 확장 스트립과 겹치지 않게 한다.
-            float extraHeight = UnityEngine.Mathf.Min(
-                MainMenuExtraHeight,
-                UnityEngine.Mathf.Max(0f, __0.y - 20f));
-            __0.y -= extraHeight;
-            __0.height += extraHeight;
-        }
-
-        // 게임 중에는 타이틀 화면의 Mods 옵션 목록이 없으므로 기존 오른쪽 링크 열 아래에 둔다.
-        private static void Postfix(UnityEngine.Rect __0)
-        {
-            if (Current.ProgramState != ProgramState.Playing ||
-                WebBackgroundYMaxField == null ||
-                WebRectField == null)
-                return;
-
-            object yMaxValue = WebBackgroundYMaxField.GetValue(null);
-            if (!(yMaxValue is float))
-                return;
-
-            object webRectValue = WebRectField.GetValue(null);
-            if (!(webRectValue is UnityEngine.Rect))
-                return;
-
-            UnityEngine.Rect webRect = (UnityEngine.Rect)webRectValue;
-            UnityEngine.Rect buttonRect = new UnityEngine.Rect(
-                __0.x + webRect.x,
-                __0.y + (float)yMaxValue + InGameButtonSpacing,
-                webRect.width,
-                InGameButtonHeight);
-
-            string managerLabel = ManagerTranslation.Get("LMM_0228");
-            if (managerLabel.NullOrEmpty() || managerLabel == "LMM_0228")
-                managerLabel = "Mod Manager";
-
-            if (Widgets.ButtonText(
-                buttonRect,
-                managerLabel,
-                true,
-                true,
-                true,
-                null))
-            {
-                IntegratedModManagerStartup.OpenModManager();
-            }
-        }
-    }
-
-    // 타이틀 화면의 기본 옵션 목록에 Mod Manager를 Mods 바로 앞에 삽입하고,
-    // Pawn Editor가 없을 때는 동일한 230px/30px/5px/스크롤 레이아웃을 직접 그린다.
-    [HarmonyPatch(typeof(OptionListingUtility), nameof(OptionListingUtility.DrawOptionListing))]
-    internal static class OptionListingUtility_ModManagerTitleMenu_Patch
-    {
-        private const float MainMenuColumnWidth = 230f;
-        private const float MainMenuButtonHeight = 30f;
-        private const float MainMenuOptionSpacing = 5f;
-
-        private static UnityEngine.Vector2 mainMenuScrollPosition;
-
-        [HarmonyPriority(Priority.First)]
-        private static bool Prefix(
-            UnityEngine.Rect rect,
-            List<ListableOption> optList,
-            ref float __result,
-            MethodBase __originalMethod)
-        {
-            if (Current.ProgramState != ProgramState.Entry ||
-                Current.Game != null ||
-                optList.NullOrEmpty() ||
-                !optList.Any(option =>
-                    option?.label == "NewColony".Translate().ToString()))
-                return true;
-
-            string managerLabel = ManagerTranslation.Get("LMM_0228");
-            if (managerLabel.NullOrEmpty() || managerLabel == "LMM_0228")
-                managerLabel = "Mod Manager";
-
-            string modsLabel = "Mods".Translate().ToString();
-            int modsIndex = optList.FindIndex(option =>
-                option != null && option.label == modsLabel);
-
-            // 다른 메뉴/모드가 기본 Mods 항목을 제공하지 않는 경우 원본 동작을 보존한다.
-            if (modsIndex < 0)
-                return true;
-
-            int managerIndex = optList.FindIndex(option =>
-                option != null && option.label == managerLabel);
-
-            if (managerIndex < 0)
-            {
-                optList.Insert(
-                    modsIndex,
-                    new ListableOption(
-                        managerLabel,
-                        IntegratedModManagerStartup.OpenModManager));
-            }
-            else if (managerIndex > modsIndex)
-            {
-                ListableOption managerOption = optList[managerIndex];
-                optList.RemoveAt(managerIndex);
-                optList.Insert(modsIndex, managerOption);
-            }
-
-            // Pawn Editor가 활성 상태면 두 모드의 옵션을 포함한 목록을 그쪽 스크롤 뷰에 맡긴다.
-            if (MainMenuHarmonyCompatibility.HasPawnEditorPrefix(
-                __originalMethod,
-                "DrawMainMenuOptions"))
-                return true;
-
-            rect.width = MainMenuColumnWidth;
-            UpdateWebLinksColumn();
-
-            // 스크롤바가 생겨도 버튼 텍스트 폭이 바뀌지 않도록 오른쪽 여백을 확보한다.
-            float buttonWidth = UnityEngine.Mathf.Max(100f, rect.width - 20f);
-            float contentHeight = 0f;
-            int optionCount = 0;
-
-            foreach (ListableOption option in optList)
-            {
-                if (option == null)
-                    continue;
-
-                float labelHeight = Text.CalcHeight(
-                    option.label ?? string.Empty,
-                    buttonWidth);
-                contentHeight +=
-                    UnityEngine.Mathf.Max(MainMenuButtonHeight, labelHeight) +
-                    MainMenuOptionSpacing;
-                optionCount++;
-            }
-
-            if (optionCount > 0)
-                contentHeight -= MainMenuOptionSpacing;
-
-            UnityEngine.Rect viewRect = new UnityEngine.Rect(
-                0f,
-                0f,
-                buttonWidth,
-                UnityEngine.Mathf.Max(rect.height, contentHeight));
-
-            Widgets.BeginScrollView(
-                rect,
-                ref mainMenuScrollPosition,
-                viewRect,
-                true);
-
-            float y = 0f;
-            foreach (ListableOption option in optList)
-            {
-                if (option == null)
-                    continue;
-
-                float previousMinHeight = option.minHeight;
-                float optionHeight;
-                try
-                {
-                    option.minHeight = MainMenuButtonHeight;
-                    optionHeight = option.DrawOption(
-                        new UnityEngine.Vector2(0f, y),
-                        buttonWidth);
-                }
-                finally
-                {
-                    option.minHeight = previousMinHeight;
-                }
-
-                y += optionHeight + MainMenuOptionSpacing;
-            }
-
-            Widgets.EndScrollView();
-            __result = contentHeight;
-            return false;
-        }
-
-        private static void UpdateWebLinksColumn()
-        {
-            // 넓어진 기본 옵션 열과 오른쪽 링크 열이 겹치지 않도록 Pawn Editor와 같은 위치로 이동.
-            FieldInfo webRectField = AccessTools.Field(
-                typeof(RimWorld.MainMenuDrawer),
-                "webRect");
-            if (webRectField == null)
-                return;
-
-            object webRectValue = webRectField.GetValue(null);
-            if (!(webRectValue is UnityEngine.Rect))
-                return;
-
-            UnityEngine.Rect webRect = (UnityEngine.Rect)webRectValue;
-            webRect.x = MainMenuColumnWidth + 17f;
-            webRectField.SetValue(null, webRect);
-        }
-    }
+}
 
 }
