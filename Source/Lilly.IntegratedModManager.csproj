@@ -14,6 +14,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <GameRoot Condition="'$(GameRoot)' == ''">$(MSBuildProjectDirectory)\..\..\..</GameRoot>
     <HarmonyPath Condition="'$(HarmonyPath)' == ''">$(GameRoot)\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll</HarmonyPath>
+    <FrameworkPath Condition="'$(FrameworkPath)' == ''">$(GameRoot)\Mods\Lilly-Framework\Assemblies\Lilly.Framework.dll</FrameworkPath>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="0Harmony">
@@ -26,6 +27,10 @@
     </Reference>
     <Reference Include="UnityStubs">
       <HintPath>$(GameRoot)\UnityStubs.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Lilly.Framework">
+      <HintPath>$(FrameworkPath)</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
