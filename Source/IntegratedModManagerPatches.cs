@@ -546,6 +546,7 @@ namespace Lilly.IntegratedModManager
             }
         }
 
+        [HarmonyPriority(Priority.First)]
         private static bool Prefix(object[] __args)
         {
             if (!ModMetaDataTraceContext.IsStringDeserializationFailure(__args))
