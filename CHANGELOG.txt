@@ -1,3 +1,6 @@
+v5.10.636
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 v5.10.634
 - [메인 메뉴] Lilly Framework RegisterBefore API를 사용해 Mod Manager를 바닐라 Mods 버튼 바로 앞에 삽입.
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
