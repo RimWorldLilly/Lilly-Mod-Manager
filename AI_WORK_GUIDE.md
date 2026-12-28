@@ -30,6 +30,8 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
+모드 목록 갱신은 전체 메타데이터 재파싱 비용을 고려한다. `WorkshopItems.RebuildItemsList()`와 `ModLister.RebuildModList()`는 설치 모드 전체의 About.xml을 다시 읽으므로, 관리자 창의 주기 검사에서 반복 호출하지 않는다. 전체 갱신은 게임 세션 최초 관리자 진입 시 한 번만 수행하고, 이후 주기 검사는 이미 만들어진 `ModLister.AllInstalledMods` 목록만 사용한다. XML 역직렬화 오류를 진단할 때는 같은 모드와 XML 노드에 대한 반복 로그를 세션 단위로 중복 제거하되, 최초 진단에는 모드 경로·PackageId·XML 경로와 원본 예외를 남긴다.
+
 타이틀 화면의 Mod Manager 버튼은 별도 좌표에 그리거나 `OptionListingUtility`를 직접 패치하지 않는다. `IntegratedModManagerMod` 초기화에서 reflection으로 `Lilly.Framework.UI.MainMenuButtonRegistry.RegisterBefore`를 찾아 호출하고 대상 라벨로 `"Mods".Translate().ToString()`을 지정해 바닐라 Mods 옵션 바로 앞에 삽입한다. 런타임 reflection을 사용하므로 RegisterBefore가 없는 구버전 Framework에서도 기존 `Register` API로 fallback하여 LMM 로드를 유지하고 목록 끝에 버튼을 표시한다. `isVisible` 조건은 타이틀 화면(`ProgramState.Entry`, `Current.Game == null`)으로 제한한다. Framework가 기본 버튼 축소·열 폭·넘침 스크롤과 삽입 위치를 함께 관리한다. 대상 표시 라벨을 찾지 못한 경우 Framework는 버튼을 기본 목록 끝에 추가한다. `MainMenuDrawer.DoMainMenuControls` Harmony 패치는 게임 중(`ProgramState.Playing`) 오른쪽 링크 목록 아래에 표시하는 기존 버튼만 담당한다. Framework 의존성은 About.xml에 필수로 선언하고 프로젝트 빌드 시 `Lilly.Framework.dll`을 참조하되 배포 폴더에는 중복 복사하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
