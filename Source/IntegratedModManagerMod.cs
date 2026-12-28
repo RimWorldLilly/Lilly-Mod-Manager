@@ -216,6 +216,13 @@ namespace Lilly.IntegratedModManager
                 RecentFolderKeys = new List<string>();
             if (ExcludedPackageIds == null)
                 ExcludedPackageIds = new List<string>();
+
+            // The saved ManagerModData list is the baseline for detecting newly installed mods.
+            // Create the baseline only on first initialization. On later launches, leave new
+            // PackageIds absent here so AddInstalledModsMissingFromPreset can identify them and
+            // apply the optional automatic "신규" tag. A non-empty legacy list already represents
+            // an established baseline, even before this rule was introduced.
+            bool establishInitialModBaseline = Mods.Count == 0;
             for (int i = Presets.Count - 1; i >= 0; i--)
             {
                 if (Presets[i] == null || Presets[i].Id.NullOrEmpty() ||
@@ -352,9 +359,10 @@ namespace Lilly.IntegratedModManager
                 if (excludedPackageIds.Contains(packageId))
                     continue;
 
-                // 초기 설정 생성 시에는 현재 설치된 모드를 기존 목록의 기준 데이터로 등록한다.
-                // 신규 태그는 이후 목록 갱신에서 새로 발견된 모드에만 부여한다.
-                GetOrCreateModData(mod);
+                // 최초 초기화에서만 현재 설치된 모드를 기준 데이터로 등록한다.
+                // 기존 저장 데이터가 있으면 신규 모드 검출 함수가 누락 항목을 처리해야 한다.
+                if (establishInitialModBaseline)
+                    GetOrCreateModData(mod);
 
                 if (assignedPackageIds.Add(packageId))
                 {
