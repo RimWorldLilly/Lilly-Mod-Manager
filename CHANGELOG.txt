@@ -1,3 +1,35 @@
+v5.10.643
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.640
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.638
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.636
+- [호환성] 런타임 reflection으로 RegisterBefore API를 확인하고, 구버전 Framework에서는 기존 Register API로 fallback해 모드 로드 유지.
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.634
+- [메인 메뉴] Lilly Framework RegisterBefore API를 사용해 Mod Manager를 바닐라 Mods 버튼 바로 앞에 삽입.
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.632
+- [메인 메뉴] Mod Manager를 별도 좌표 렌더링에서 Lilly Framework MainMenuButtonRegistry 등록 방식으로 변경해 바닐라 타이틀 버튼 열 안에 표시.
+- [스크롤] 타이틀 버튼의 크기 조정과 넘침 스크롤을 Lilly Framework에 위임하고 자체 OptionListingUtility/레이아웃 패치를 제거.
+- [의존성] Lilly Framework를 필수 의존성 및 빌드 참조로 추가. 게임 중 오른쪽 링크 열 아래의 기존 버튼은 유지.
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.618
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
+v5.10.613
+- [메인 메뉴] Mod Manager 버튼을 타이틀 화면의 기본 Mods 버튼 바로 위로 이동.
+- [메인 메뉴] 옵션 영역을 확장하고 버튼 높이 30px, 간격 5px 및 세로 스크롤 적용.
+- [호환성] Pawn Editor의 동일 메뉴 스크롤 패치와 중복 렌더링을 방지하고 두 모드 버튼을 같은 목록에서 표시.
+- [유지] 게임 중에는 기존 오른쪽 링크 목록 아래의 Mod Manager 버튼 유지.
+
 v5.10.612
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 

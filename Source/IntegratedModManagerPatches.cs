@@ -553,98 +553,61 @@ namespace Lilly.IntegratedModManager
         }
     }
 
-    // 메인 메뉴 및 게임 중 메뉴의 오른쪽 링크 열에 모드 관리자 버튼을 그린다.
-    // 바닐라 왼쪽 메뉴의 Mods 항목과 기존 버튼 동작은 수정하지 않는다.
-    [HarmonyPatch(typeof(RimWorld.MainMenuDrawer), "DoMainMenuControls")]
-    internal static class MainMenuDrawer_DoMainMenuControls_ModManager_Patch
+    // 타이틀 화면의 버튼은 Lilly Framework의 MainMenuButtonRegistry가
+// 바닐라 기본 옵션 목록과 함께 렌더링한다. 이 패치는 게임 중 전용 버튼만 유지한다.
+[HarmonyPatch(typeof(RimWorld.MainMenuDrawer), "DoMainMenuControls")]
+internal static class MainMenuDrawer_InGameModManagerButton_Patch
+{
+    private const float InGameButtonSpacing = 8f;
+    private const float InGameButtonHeight = 42f;
+
+    private static readonly FieldInfo WebBackgroundYMaxField =
+        AccessTools.Field(
+            typeof(RimWorld.MainMenuDrawer),
+            "webBackgroundYMax");
+
+    private static readonly FieldInfo WebRectField =
+        AccessTools.Field(
+            typeof(RimWorld.MainMenuDrawer),
+            "webRect");
+
+    private static void Postfix(UnityEngine.Rect __0)
     {
-        private const float LanguageButtonTopPadding = 10f;
-        private const float LanguageButtonHeight = 50f;
-        // 메인 메뉴에서는 언어 선택 버튼과 분리된 독립 영역을 확보한다.
-        private const float MainMenuButtonSpacing = 28f;
-        private const float MainMenuButtonHeight = 50f;
-        private const float MainMenuButtonPanelPadding = 5f;
-        private const float InGameButtonSpacing = 8f;
-        private const float InGameButtonHeight = 42f;
+        if (Current.ProgramState != ProgramState.Playing ||
+            WebBackgroundYMaxField == null ||
+            WebRectField == null)
+            return;
 
-        // RimWorld 1.7 MainMenuDrawer의 비공개 static 레이아웃 필드.
-        private static readonly FieldInfo WebBackgroundYMaxField =
-            AccessTools.Field(
-                typeof(RimWorld.MainMenuDrawer),
-                "webBackgroundYMax");
+        object yMaxValue = WebBackgroundYMaxField.GetValue(null);
+        if (!(yMaxValue is float))
+            return;
 
-        private static readonly FieldInfo WebRectField =
-            AccessTools.Field(
-                typeof(RimWorld.MainMenuDrawer),
-                "webRect");
+        object webRectValue = WebRectField.GetValue(null);
+        if (!(webRectValue is UnityEngine.Rect))
+            return;
 
-        private static void Postfix(UnityEngine.Rect __0)
+        UnityEngine.Rect webRect = (UnityEngine.Rect)webRectValue;
+        UnityEngine.Rect buttonRect = new UnityEngine.Rect(
+            __0.x + webRect.x,
+            __0.y + (float)yMaxValue + InGameButtonSpacing,
+            webRect.width,
+            InGameButtonHeight);
+
+        string managerLabel = ManagerTranslation.Get("LMM_0228");
+        if (managerLabel.NullOrEmpty() || managerLabel == "LMM_0228")
+            managerLabel = "Mod Manager";
+
+        if (Widgets.ButtonText(
+            buttonRect,
+            managerLabel,
+            true,
+            true,
+            true,
+            null))
         {
-            if (WebBackgroundYMaxField == null)
-                return;
-
-            object yMaxValue = WebBackgroundYMaxField.GetValue(null);
-            if (!(yMaxValue is float))
-                return;
-
-            string managerLabel = ManagerTranslation.Get("LMM_0228");
-            if (managerLabel.NullOrEmpty() || managerLabel == "LMM_0228")
-                managerLabel = "Mod Manager";
-
-            float webBackgroundYMax = (float)yMaxValue;
-            UnityEngine.Rect buttonRect;
-
-            if (Current.ProgramState == ProgramState.Entry)
-            {
-                // 메인 메뉴: 링크 목록의 실제 높이와 언어 선택 버튼 아래에
-                // 별도 패널 공간을 두어 다른 모드가 언어 버튼 바로 아래에
-                // 추가하는 버튼과 겹칠 가능성을 줄인다.
-                float linkBottom = webBackgroundYMax;
-                float languageBottom = linkBottom +
-                    LanguageButtonTopPadding + LanguageButtonHeight;
-                buttonRect = new UnityEngine.Rect(
-                    __0.x + 187f,
-                    __0.y + languageBottom + MainMenuButtonSpacing,
-                    145f,
-                    MainMenuButtonHeight);
-
-                // 별도 영역을 배경으로 구분한다. 위치는 고정 화면 좌표가 아니라
-                // 바닐라 링크 목록의 실제 렌더링 높이를 기준으로 계산한다.
-                Widgets.DrawWindowBackground(
-                    buttonRect.ExpandedBy(MainMenuButtonPanelPadding));
-            }
-            else if (Current.ProgramState == ProgramState.Playing)
-            {
-                // 게임 중 메뉴: 언어 선택 버튼이 없으므로 오른쪽 링크 목록 아래에 표시한다.
-                if (WebRectField == null)
-                    return;
-
-                object webRectValue = WebRectField.GetValue(null);
-                if (!(webRectValue is UnityEngine.Rect))
-                    return;
-
-                UnityEngine.Rect webRect = (UnityEngine.Rect)webRectValue;
-                buttonRect = new UnityEngine.Rect(
-                    __0.x + webRect.x,
-                    __0.y + webBackgroundYMax + InGameButtonSpacing,
-                    webRect.width,
-                    InGameButtonHeight);
-            }
-            else
-            {
-                return;
-            }
-
-            if (Widgets.ButtonText(
-                buttonRect,
-                managerLabel,
-                true,
-                true,
-                true,
-                null))
-            {
-                IntegratedModManagerStartup.OpenModManager();
-            }
+            IntegratedModManagerStartup.OpenModManager();
         }
     }
+}
+
 }

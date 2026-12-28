@@ -12,7 +12,7 @@
 - 대상 게임: RimWorld 1.7
 - 게임 모드 언어: C#
 - 저장소에는 서로 별도로 빌드되는 두 프로그램이 있다.
-  1. RimWorld 게임 안에서 메인 메뉴 오른쪽 링크 열의 언어 선택 버튼 아래에 별도 모드 관리자 버튼을 추가하는 모드
+  1. RimWorld 게임 안에서 Lilly Framework의 MainMenuButtonRegistry를 이용해 타이틀 기본 버튼 목록에 Mod Manager를 등록하고, 게임 중에는 오른쪽 링크 열 아래에도 버튼을 표시하는 모드
   2. 독립 실행형 Windows 데스크톱 앱(EXE)
 - 사용자는 한국어로 요구사항을 전달한다. 작업 설명, 변경 기록, 테스트 결과도 한국어로 보고한다.
 
@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-메뉴 버튼 패치는 `MainMenuDrawer.DoMainMenuControls(Rect, bool)`의 Postfix에서 처리한다. 메인 메뉴(`ProgramState.Entry`)에서는 오른쪽 링크 열의 실제 렌더링 높이(`webBackgroundYMax`)를 기준으로 언어 선택 버튼 아래에 간격을 둔 독립 패널과 버튼을 그린다. RimWorld 1.7 원본 구현 기준으로 링크 열의 X 오프셋은 187px, 폭은 145px이며, 언어 선택 버튼은 `webBackgroundYMax + 10px` 위치에서 높이 50px로 표시된다. 모드 관리자 버튼은 언어 선택 버튼 아래 28px 간격의 별도 패널에 표시한다. 버튼 위치는 고정 화면 좌표가 아니라 `webBackgroundYMax`에서 계산하며, 패널 배경으로 영역을 시각적으로 분리한다. 게임 중(`ProgramState.Playing`)에는 언어 선택 버튼이 없으므로 오른쪽 링크 목록(사운드트랙 항목 포함) 아래에 별도 버튼을 그린다. 이때 `MainMenuDrawer.webRect`와 `webBackgroundYMax` 비공개 static 필드를 Harmony `AccessTools.Field`로 읽어 실제 링크 열의 위치와 목록 높이를 기준으로 배치한다. 바닐라 왼쪽 메뉴의 `Mods` 항목 목록이나 게임 중 저장/불러오기/설정/종료 동작은 수정하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+타이틀 화면의 Mod Manager 버튼은 별도 좌표에 그리거나 `OptionListingUtility`를 직접 패치하지 않는다. `IntegratedModManagerMod` 초기화에서 reflection으로 `Lilly.Framework.UI.MainMenuButtonRegistry.RegisterBefore`를 찾아 호출하고 대상 라벨로 `"Mods".Translate().ToString()`을 지정해 바닐라 Mods 옵션 바로 앞에 삽입한다. 런타임 reflection을 사용하므로 RegisterBefore가 없는 구버전 Framework에서도 기존 `Register` API로 fallback하여 LMM 로드를 유지하고 목록 끝에 버튼을 표시한다. `isVisible` 조건은 타이틀 화면(`ProgramState.Entry`, `Current.Game == null`)으로 제한한다. Framework가 기본 버튼 축소·열 폭·넘침 스크롤과 삽입 위치를 함께 관리한다. 대상 표시 라벨을 찾지 못한 경우 Framework는 버튼을 기본 목록 끝에 추가한다. `MainMenuDrawer.DoMainMenuControls` Harmony 패치는 게임 중(`ProgramState.Playing`) 오른쪽 링크 목록 아래에 표시하는 기존 버튼만 담당한다. Framework 의존성은 About.xml에 필수로 선언하고 프로젝트 빌드 시 `Lilly.Framework.dll`을 참조하되 배포 폴더에는 중복 복사하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 
@@ -74,7 +74,7 @@
 | 파일 | 주요 책임 |
 |---|---|
 | `IntegratedModManagerMod.cs` | 모드 진입, 초기화, 설정/ModSettings 관리 |
-| `IntegratedModManagerPatches.cs` | 메인 메뉴의 언어 선택 버튼 아래와 게임 중 메뉴 오른쪽 링크 목록 아래에 별도 모드 관리자 버튼 표시. 바닐라 메뉴 동작은 변경하지 않는다. |
+| `IntegratedModManagerPatches.cs` | 게임 중 오른쪽 링크 목록 아래의 Mod Manager 버튼을 렌더링한다. 타이틀 버튼 목록과 레이아웃은 Lilly Framework의 `MainMenuButtonRegistry`가 소유한다. |
 | `IntegratedModManagerPage.cs` | 메인 페이지 상태, 필드, `DoWindowContents`, 상단 상태 영역 및 화면 배치 |
 | `IntegratedModManagerPage.Rendering.cs` | 카테고리/태그/전체 모드 목록 행과 경고·태그 칩 렌더링 |
 | `IntegratedModManagerPage.DetailsRendering.cs` | 오른쪽 모드 정보 패널, 상세 정보 및 워크숍 미리보기 |

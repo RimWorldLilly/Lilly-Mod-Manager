@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Lilly.Framework.UI;
 using Verse;
 
 namespace Lilly.IntegratedModManager
@@ -15,6 +16,65 @@ namespace Lilly.IntegratedModManager
         {
             Instance = this;
             Settings = GetSettings<IntegratedModManagerSettings>();
+
+            string menuButtonLabel = ManagerTranslation.Get("LMM_0228");
+            if (menuButtonLabel.NullOrEmpty() || menuButtonLabel == "LMM_0228")
+                menuButtonLabel = "Mod Manager";
+
+            Func<bool> isVisible = () =>
+                Current.ProgramState == ProgramState.Entry &&
+                Current.Game == null;
+
+            // Register only through the insertion API. Do not fall back to Register(),
+            // because that would place the button at the end of the vanilla list instead
+            // of directly above Mods.
+            var registerBefore = typeof(MainMenuButtonRegistry).GetMethod(
+                "RegisterBefore",
+                new[]
+                {
+                    typeof(string),
+                    typeof(string),
+                    typeof(string),
+                    typeof(Action),
+                    typeof(string),
+                    typeof(int),
+                    typeof(Func<bool>),
+                    typeof(Func<bool>)
+                });
+
+            if (registerBefore == null)
+            {
+                Log.Error(
+                    "[Lilly Mod Manager] The installed Lilly Framework is too old for " +
+                    "title-menu insertion. Update Lilly Framework to 1.1.205 or newer. " +
+                    "Mod Manager was not registered as a detached button.");
+            }
+            else
+            {
+                try
+                {
+                    registerBefore.Invoke(
+                        null,
+                        new object[]
+                        {
+                            "Mods".Translate().ToString(),
+                            "Lilly.ModManager.OpenManager",
+                            menuButtonLabel,
+                            new Action(IntegratedModManagerStartup.OpenModManager),
+                            null,
+                            100,
+                            isVisible,
+                            null
+                        });
+                }
+                catch (Exception exception)
+                {
+                    Log.Error(
+                        "[Lilly Mod Manager] Failed to insert Mod Manager before the vanilla Mods button. " +
+                        "No detached button was registered. " + exception);
+                }
+            }
+
             DesktopShortcut.Initialize(content.RootDir);
         }
 

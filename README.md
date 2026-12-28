@@ -1,6 +1,6 @@
 # Lilly Integrated Mod Manager
 
-RimWorld 1.7 mod that adds a dedicated **Mod Manager** button in a separate, spaced panel below the language selector in the main menu and below the right-side link list in the in-game menu. The main-menu position is calculated from the vanilla link list's rendered height. The original Mods button and vanilla menu actions remain unchanged; the new button opens this category- and tag-based manager.
+RimWorld 1.7 mod that registers a dedicated **Mod Manager** action immediately before the vanilla **Mods** option through Lilly Framework's main-menu button API (Framework 1.1.201 or newer). The Framework renders it in the same compact, scrollable column as the vanilla buttons. With an older Framework assembly, Mod Manager remains loadable and the button falls back to the end of the title-menu list with a warning. In the in-game menu, the manager remains available below the right-side link list. The original Mods action and other vanilla menu actions remain unchanged.
 
 ## Current features
 - Four categories: Pre/Core/Normal/After-load.
@@ -39,7 +39,7 @@ The existing in-game manager remains in place. On startup, it creates a desktop 
 
 ## Build
 
-Run `build.bat` on Windows with the .NET SDK 10 installed. Since `LoadFolders.xml` loads the mod root for RimWorld 1.7, the output is written to `Assemblies\Lilly.IntegratedModManager.dll`.
+Run `build.bat` on Windows with the .NET SDK 10 installed and Lilly Framework installed or built in the sibling `Lilly-Framework` mod folder. The project references `Lilly.Framework.dll` without copying it into this mod; the Framework is a required runtime dependency. Since `LoadFolders.xml` loads the mod root for RimWorld 1.7, the output is written to `Assemblies\Lilly.IntegratedModManager.dll`.
 
 ## 한국어 안내
 
@@ -49,7 +49,7 @@ Run `build.bat` on Windows with the .NET SDK 10 installed. Since `LoadFolders.xm
 
 ### 게임 내 모드 관리자
 
-메인 메뉴의 기존 바닐라 **Mods** 버튼은 그대로 유지됩니다. 오른쪽 링크 열의 언어 선택 버튼 바로 아래에 별도의 **모드 관리자** 버튼이 추가되며, 이 버튼으로 통합 모드 관리 화면을 엽니다.
+메인 메뉴의 기본 타이틀 버튼 목록에서 Lilly Framework 1.1.201 이상의 `MainMenuButtonRegistry.RegisterBefore`를 사용해 **모드 관리자** 버튼을 바닐라 **Mods** 버튼 바로 앞에 삽입합니다. Framework가 바닐라 버튼과 함께 버튼 크기 및 넘침 스크롤을 관리합니다. 구버전 Framework에서는 모드 로드를 유지하고 버튼을 타이틀 메뉴 목록 끝에 표시하며 경고를 기록합니다. 게임 중에는 오른쪽 링크 목록 아래의 전용 버튼을 유지합니다.
 
 
 - 모드를 Pre / Core / Normal / After-load 네 가지 카테고리로 분류합니다.
