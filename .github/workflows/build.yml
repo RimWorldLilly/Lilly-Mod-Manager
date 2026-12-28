@@ -116,7 +116,9 @@ jobs:
           if ($versionParts.Length -lt 3) {
             throw "modVersion must contain major, minor, and patch components."
           }
-          $newVersion = "$($versionParts[0]).$($versionParts[1]).$nextCommitCount"
+          $previousPatch = [int]$versionParts[2]
+          $nextPatch = [Math]::Max($previousPatch + 1, $nextCommitCount)
+          $newVersion = "$($versionParts[0]).$($versionParts[1]).$nextPatch"
           $newVersionElement = $versionMatch.Value.Replace(
             $versionMatch.Groups["version"].Value, $newVersion)
           $aboutText = $aboutText.Replace($versionMatch.Value, $newVersionElement)
