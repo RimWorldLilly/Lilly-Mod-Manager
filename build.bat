@@ -31,8 +31,17 @@ pause
 exit /b 1
 
 :sdk_ready
+if not defined FRAMEWORK_PATH set "FRAMEWORK_PATH=%~dp0..\Lilly-Framework\Assemblies\Lilly.Framework.dll"
+if not exist "%FRAMEWORK_PATH%" (
+    echo.
+    echo [ERROR] Lilly.Framework.dll was not found:
+    echo "%FRAMEWORK_PATH%"
+    echo Install or build Lilly-Framework beside Lilly-Mod-Manager, or set FRAMEWORK_PATH.
+    exit /b 1
+)
+
 echo Building the RimWorld mod...
-dotnet build "%~dp0Source\Lilly.IntegratedModManager.csproj" --configuration Release --nologo
+dotnet build "%~dp0Source\Lilly.IntegratedModManager.csproj" --configuration Release --nologo "-p:FrameworkPath=%FRAMEWORK_PATH%"
 set "BUILD_EXIT=%ERRORLEVEL%"
 
 call :cleanup
