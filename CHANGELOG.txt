@@ -1,6 +1,11 @@
 v5.10.647
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 
+v5.10.648
+- [추가/업로드 상태] Workshop ID별 마지막 성공 업로드 modVersion을 저장하고, 로컬 About.xml 버전이 더 높으면 모드 목록의 필수 누락 칩 왼쪽에 미업로드 표시.
+- [수정/업로드 결과] Steam SubmitItemUpdateResult_t의 성공 결과와 I/O 실패 플래그를 확인한 경우에만 업로드 버전 기록 갱신.
+- [개선/게임 중 메뉴] Mod Manager 버튼을 Framework InGameMenuButtonRegistry로 메뉴 최상단에 등록하고, 기존 오른쪽 링크 버튼은 구버전 Framework 호환 fallback으로 유지.
+
 v5.10.647
 - [수정/모드 목록 갱신] WorkshopItems 및 ModLister 전체 재구성은 게임 세션에서 모드 관리자에 최초 진입할 때만 실행. 화면을 연 상태의 주기 검사는 기존 ModLister 목록만 사용해 About.xml 반복 재파싱 방지.
 - [수정/XML 진단] 동일한 모드와 XML 노드에서 반복되는 System.String 역직렬화 오류는 세션당 최초 진단만 경고로 기록하고 반복 로그 억제.

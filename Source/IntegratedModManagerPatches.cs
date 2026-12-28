@@ -598,7 +598,8 @@ internal static class MainMenuDrawer_InGameModManagerButton_Patch
 
     private static void Postfix(UnityEngine.Rect __0)
     {
-        if (Current.ProgramState != ProgramState.Playing ||
+        if (IntegratedModManagerMod.IsInGameMenuButtonRegistered ||
+            Current.ProgramState != ProgramState.Playing ||
             WebBackgroundYMaxField == null ||
             WebRectField == null)
             return;

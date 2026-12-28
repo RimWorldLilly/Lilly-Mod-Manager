@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Lilly.Framework.UI;
 using Verse;
 
@@ -9,6 +10,8 @@ namespace Lilly.IntegratedModManager
     public sealed class IntegratedModManagerMod : Mod
     {
         internal static IntegratedModManagerMod Instance { get; private set; }
+
+        internal static bool IsInGameMenuButtonRegistered { get; private set; }
 
         internal IntegratedModManagerSettings Settings { get; private set; }
 
@@ -92,7 +95,69 @@ namespace Lilly.IntegratedModManager
                     null);
             }
 
+            RegisterInGameMenuButton(menuButtonLabel);
             DesktopShortcut.Initialize(content.RootDir);
+        }
+
+        private static void RegisterInGameMenuButton(string label)
+        {
+            try
+            {
+                Type registryType = typeof(MainMenuButtonRegistry).Assembly.GetType(
+                    "Lilly.Framework.UI.InGameMenuButtonRegistry");
+                MethodInfo registerBefore = registryType == null
+                    ? null
+                    : registryType.GetMethod(
+                        "RegisterBefore",
+                        new[]
+                        {
+                            typeof(string),
+                            typeof(string),
+                            typeof(string),
+                            typeof(Action),
+                            typeof(string),
+                            typeof(int),
+                            typeof(Func<bool>),
+                            typeof(Func<bool>)
+                        });
+
+                if (registerBefore == null)
+                {
+                    Log.Warning(
+                        "[Lilly Mod Manager] Lilly Framework does not provide " +
+                        "InGameMenuButtonRegistry.RegisterBefore. The legacy right-link " +
+                        "Mod Manager button will be used instead. Update Lilly Framework " +
+                        "to 1.1.250 or newer for the in-game menu button.");
+                    return;
+                }
+
+                Func<bool> isVisible = () =>
+                    Current.ProgramState == ProgramState.Playing;
+
+                registerBefore.Invoke(
+                    null,
+                    new object[]
+                    {
+                        "Save".Translate().ToString(),
+                        "Lilly.ModManager.OpenManager.InGame",
+                        label,
+                        new Action(IntegratedModManagerStartup.OpenModManager),
+                        null,
+                        100,
+                        isVisible,
+                        null
+                    });
+
+                IsInGameMenuButtonRegistered = true;
+            }
+            catch (Exception exception)
+            {
+                IsInGameMenuButtonRegistered = false;
+                Log.Warning(
+                    "[Lilly Mod Manager] Could not register the Mod Manager button " +
+                    "at the top of the in-game menu. The legacy right-link button will be used. " +
+                    exception);
+            }
         }
 
         public override string SettingsCategory()
@@ -174,6 +239,8 @@ namespace Lilly.IntegratedModManager
         public List<string> FavoriteFolderKeys = new List<string>();
         public List<string> RecentFolderKeys = new List<string>();
         public List<string> ExcludedPackageIds = new List<string>();
+        internal List<WorkshopUploadVersionRecord> WorkshopUploadVersions =
+            new List<WorkshopUploadVersionRecord>();
         public bool AutoTagNewMods = true;
         public bool AutoTagUpdatedMods = true;
         public bool UseImprovedLayout = false;
@@ -196,6 +263,10 @@ namespace Lilly.IntegratedModManager
             Scribe_Collections.Look(ref FavoriteFolderKeys, "favoriteFolderKeys", LookMode.Value);
             Scribe_Collections.Look(ref RecentFolderKeys, "recentFolderKeys", LookMode.Value);
             Scribe_Collections.Look(ref ExcludedPackageIds, "excludedPackageIds", LookMode.Value);
+            Scribe_Collections.Look(
+                ref WorkshopUploadVersions,
+                "workshopUploadVersions",
+                LookMode.Deep);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
                 EnsureInitialized();
         }
@@ -216,6 +287,8 @@ namespace Lilly.IntegratedModManager
                 RecentFolderKeys = new List<string>();
             if (ExcludedPackageIds == null)
                 ExcludedPackageIds = new List<string>();
+            if (WorkshopUploadVersions == null)
+                WorkshopUploadVersions = new List<WorkshopUploadVersionRecord>();
 
             // The saved ManagerModData list is the baseline for detecting newly installed mods.
             // Create the baseline only on first initialization. On later launches, leave new
@@ -503,6 +576,77 @@ namespace Lilly.IntegratedModManager
                     return Mods[i];
             }
             return null;
+        }
+
+        internal Version GetLastUploadedVersion(ulong workshopId)
+        {
+            if (workshopId == 0UL || WorkshopUploadVersions == null)
+                return null;
+
+            string key = workshopId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Version highestVersion = null;
+            for (int i = 0; i < WorkshopUploadVersions.Count; i++)
+            {
+                WorkshopUploadVersionRecord record = WorkshopUploadVersions[i];
+                if (record == null ||
+                    !string.Equals(record.WorkshopId, key, StringComparison.Ordinal))
+                    continue;
+
+                Version parsed;
+                if (Version.TryParse(record.UploadedVersion, out parsed) &&
+                    (highestVersion == null || parsed > highestVersion))
+                    highestVersion = parsed;
+            }
+
+            return highestVersion;
+        }
+
+        internal bool RememberLastUploadedVersion(ulong workshopId, Version version)
+        {
+            if (workshopId == 0UL || version == null)
+                return false;
+
+            if (WorkshopUploadVersions == null)
+                WorkshopUploadVersions = new List<WorkshopUploadVersionRecord>();
+
+            string key = workshopId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string versionText = version.ToString();
+            WorkshopUploadVersionRecord matchingRecord = null;
+            bool changed = false;
+
+            for (int i = WorkshopUploadVersions.Count - 1; i >= 0; i--)
+            {
+                WorkshopUploadVersionRecord record = WorkshopUploadVersions[i];
+                if (record == null ||
+                    !string.Equals(record.WorkshopId, key, StringComparison.Ordinal))
+                    continue;
+
+                if (matchingRecord == null)
+                {
+                    matchingRecord = record;
+                    continue;
+                }
+
+                WorkshopUploadVersions.RemoveAt(i);
+                changed = true;
+            }
+
+            if (matchingRecord == null)
+            {
+                WorkshopUploadVersions.Add(
+                    new WorkshopUploadVersionRecord(key, versionText));
+                return true;
+            }
+
+            Version previousVersion;
+            if (!Version.TryParse(matchingRecord.UploadedVersion, out previousVersion) ||
+                version > previousVersion)
+            {
+                matchingRecord.UploadedVersion = versionText;
+                changed = true;
+            }
+
+            return changed;
         }
 
         internal ManagerTagData FindTag(string id)

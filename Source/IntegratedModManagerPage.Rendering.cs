@@ -476,6 +476,15 @@ namespace Lilly.IntegratedModManager
                             // 시스템 경고를 먼저 배치하고, 사용자 태그는 남은 공간에 표시한다.
                             List<ModWarningTag> warningTags = modWarningTagsScratch;
                             warningTags.Clear();
+                            string uploadTooltip;
+                            if (rowIsVisible &&
+                                WorkshopUploadTracker.TryGetPendingTooltip(mod, out uploadTooltip))
+                            {
+                                warningTags.Add(new ModWarningTag(
+                                    ManagerTranslation.Get("LMM_0244"),
+                                    new Color(0.76f, 0.48f, 1f, 1f),
+                                    uploadTooltip));
+                            }
                             if (rowIssue == ModRowIssue.RequiredMod)
                                 warningTags.Add(new ModWarningTag(ManagerTranslation.Get("LMM_0204"),
                                     new Color(1f, 0.28f, 0.28f, 1f), ManagerTranslation.Get("LMM_0145")));
@@ -723,9 +732,9 @@ namespace Lilly.IntegratedModManager
                         }
 
         private static readonly List<ModWarningTag> modWarningTagsScratch =
-            new List<ModWarningTag>(5);
+            new List<ModWarningTag>(6);
         private static readonly List<ModWarningTag> visibleModWarningTagsScratch =
-            new List<ModWarningTag>(5);
+            new List<ModWarningTag>(6);
 
         private struct ModWarningTag
         {

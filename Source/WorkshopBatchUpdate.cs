@@ -11,6 +11,155 @@ using Verse.Steam;
 
 namespace Lilly.IntegratedModManager
 {
+    internal sealed class WorkshopUploadVersionRecord : IExposable
+    {
+        public string WorkshopId;
+        public string UploadedVersion;
+
+        public WorkshopUploadVersionRecord()
+        {
+        }
+
+        internal WorkshopUploadVersionRecord(string workshopId, string uploadedVersion)
+        {
+            WorkshopId = workshopId;
+            UploadedVersion = uploadedVersion;
+        }
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref WorkshopId, "workshopId");
+            Scribe_Values.Look(ref UploadedVersion, "uploadedVersion");
+        }
+    }
+
+    internal static class WorkshopUploadTracker
+    {
+        private static readonly Dictionary<string, string> PendingTooltips =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        internal static bool TryGetPendingTooltip(ModMetaData mod, out string tooltip)
+        {
+            tooltip = null;
+            return mod != null &&
+                !mod.PackageId.NullOrEmpty() &&
+                PendingTooltips.TryGetValue(mod.PackageId, out tooltip);
+        }
+
+        internal static void RefreshStatuses(
+            IEnumerable<ModMetaData> installedMods,
+            IntegratedModManagerSettings settings)
+        {
+            PendingTooltips.Clear();
+            if (settings == null || installedMods == null)
+                return;
+
+            List<ModMetaData> mods = installedMods
+                .Where(mod => mod != null)
+                .ToList();
+            Dictionary<ulong, Version> workshopVersions =
+                new Dictionary<ulong, Version>();
+
+            for (int i = 0; i < mods.Count; i++)
+            {
+                ModMetaData mod = mods[i];
+                if (!mod.OnSteamWorkshop)
+                    continue;
+
+                ulong workshopId = WorkshopBatchUpdateScanner.GetWorkshopFolderId(mod);
+                Version workshopVersion;
+                if (workshopId == 0UL ||
+                    !WorkshopBatchUpdateScanner.TryGetModVersion(mod, out workshopVersion))
+                    continue;
+
+                Version existing;
+                if (!workshopVersions.TryGetValue(workshopId, out existing) ||
+                    workshopVersion > existing)
+                    workshopVersions[workshopId] = workshopVersion;
+            }
+
+            bool settingsChanged = false;
+            for (int i = 0; i < mods.Count; i++)
+            {
+                ModMetaData localMod = mods[i];
+                if (localMod.OnSteamWorkshop ||
+                    localMod.Official ||
+                    localMod.RootDir == null ||
+                    localMod.PackageId.NullOrEmpty() ||
+                    !WorkshopBatchUpdateScanner.IsOwnedMod(localMod))
+                    continue;
+
+                ulong workshopId =
+                    WorkshopBatchUpdateScanner.ReadLocalPublishedFileId(localMod);
+                Version localVersion;
+                if (workshopId == 0UL ||
+                    !WorkshopBatchUpdateScanner.TryGetModVersion(localMod, out localVersion))
+                    continue;
+
+                Version rememberedVersion = settings.GetLastUploadedVersion(workshopId);
+                Version installedWorkshopVersion;
+                bool hasInstalledWorkshopVersion =
+                    workshopVersions.TryGetValue(workshopId, out installedWorkshopVersion);
+
+                // Seed old installations from their matching Workshop copy. If neither
+                // an upload record nor a Workshop mirror exists, the state is unknown.
+                if (rememberedVersion == null && hasInstalledWorkshopVersion)
+                {
+                    settingsChanged |= settings.RememberLastUploadedVersion(
+                        workshopId, installedWorkshopVersion);
+                    rememberedVersion = settings.GetLastUploadedVersion(workshopId);
+                }
+                else if (rememberedVersion != null &&
+                    hasInstalledWorkshopVersion &&
+                    installedWorkshopVersion > rememberedVersion)
+                {
+                    settingsChanged |= settings.RememberLastUploadedVersion(
+                        workshopId, installedWorkshopVersion);
+                    rememberedVersion = settings.GetLastUploadedVersion(workshopId);
+                }
+
+                if (rememberedVersion == null || localVersion <= rememberedVersion)
+                    continue;
+
+                string tooltip = string.Format(
+                    ManagerTranslation.Get("LMM_0245"),
+                    localVersion,
+                    rememberedVersion,
+                    workshopId);
+                PendingTooltips[localMod.PackageId] = tooltip;
+            }
+
+            if (settingsChanged && IntegratedModManagerMod.Instance != null)
+                IntegratedModManagerMod.Instance.WriteSettings();
+        }
+
+        internal static void RecordSuccessfulUpload(WorkshopBatchUpdateCandidate candidate)
+        {
+            if (candidate == null || IntegratedModManagerMod.Instance == null)
+                return;
+
+            IntegratedModManagerSettings settings =
+                IntegratedModManagerMod.Instance.Settings;
+            if (settings == null)
+                return;
+
+            try
+            {
+                if (settings.RememberLastUploadedVersion(
+                    candidate.WorkshopId, candidate.LocalVersion))
+                    IntegratedModManagerMod.Instance.WriteSettings();
+
+                RefreshStatuses(ModLister.AllInstalledMods, settings);
+            }
+            catch (Exception exception)
+            {
+                Log.Warning(
+                    "[Lilly Mod Manager] Could not persist the successful Workshop upload version for " +
+                    candidate.WorkshopId + ": " + exception);
+            }
+        }
+    }
+
     internal sealed class WorkshopBatchUpdateCandidate
     {
         internal readonly ModMetaData Mod;
@@ -85,8 +234,19 @@ namespace Lilly.IntegratedModManager
                     !workshopVersions.TryGetValue(workshopId, out workshopVersion))
                     continue;
 
-                // Never overwrite a newer Workshop version with an older local copy.
-                if (localVersion <= workshopVersion)
+                // A previously successful upload can be newer than the installed
+                // Workshop mirror, which may remain stale until Steam refreshes it.
+                Version rememberedVersion = IntegratedModManagerMod.Instance == null ||
+                    IntegratedModManagerMod.Instance.Settings == null
+                        ? null
+                        : IntegratedModManagerMod.Instance.Settings.GetLastUploadedVersion(workshopId);
+                Version comparisonVersion = rememberedVersion != null &&
+                    rememberedVersion > workshopVersion
+                        ? rememberedVersion
+                        : workshopVersion;
+
+                // Never submit an already-uploaded version or overwrite a newer Workshop version.
+                if (localVersion <= comparisonVersion)
                     continue;
 
                 candidates.Add(new WorkshopBatchUpdateCandidate(
@@ -101,7 +261,7 @@ namespace Lilly.IntegratedModManager
                 .ToList();
         }
 
-        private static bool IsOwnedMod(ModMetaData mod)
+        internal static bool IsOwnedMod(ModMetaData mod)
         {
             string packageId = mod.PackageId ?? string.Empty;
             if (string.Equals(packageId, OwnedAuthorName, StringComparison.OrdinalIgnoreCase) ||
@@ -125,7 +285,7 @@ namespace Lilly.IntegratedModManager
             return false;
         }
 
-        private static ulong ReadLocalPublishedFileId(ModMetaData mod)
+        internal static ulong ReadLocalPublishedFileId(ModMetaData mod)
         {
             try
             {
@@ -155,7 +315,7 @@ namespace Lilly.IntegratedModManager
             return 0UL;
         }
 
-        private static ulong GetWorkshopFolderId(ModMetaData mod)
+        internal static ulong GetWorkshopFolderId(ModMetaData mod)
         {
             ulong id;
             if (TryParseWorkshopId(mod.FolderName, out id))
@@ -184,7 +344,7 @@ namespace Lilly.IntegratedModManager
                 id > 0UL;
         }
 
-        private static bool TryGetModVersion(ModMetaData mod, out Version version)
+        internal static bool TryGetModVersion(ModMetaData mod, out Version version)
         {
             version = null;
             string[] memberNames =
@@ -274,6 +434,13 @@ namespace Lilly.IntegratedModManager
                     ManagerTranslation.Get("LMM_0242"),
                     MessageTypeDefOf.RejectInput);
                 return;
+            }
+
+            if (IntegratedModManagerMod.Instance != null)
+            {
+                WorkshopUploadTracker.RefreshStatuses(
+                    ModLister.AllInstalledMods,
+                    IntegratedModManagerMod.Instance.Settings);
             }
 
             List<WorkshopBatchUpdateCandidate> candidates;
@@ -499,15 +666,29 @@ namespace Lilly.IntegratedModManager
             StartNext();
         }
 
-        internal static void NotifyUploadCompleted()
+        internal static void NotifyUploadCompleted(bool succeeded, string resultDescription)
         {
             if (!IsRunning || current == null)
                 return;
 
-            CompletedCount++;
-            Log.Message(
-                "[Lilly Mod Manager] Workshop batch upload callback received for " +
-                current.Mod.PackageId + " (" + current.WorkshopId + ").");
+            if (succeeded)
+            {
+                CompletedCount++;
+                WorkshopUploadTracker.RecordSuccessfulUpload(current);
+                Log.Message(
+                    "[Lilly Mod Manager] Workshop batch upload succeeded for " +
+                    current.Mod.PackageId + " (" + current.WorkshopId + "), version " +
+                    current.LocalVersion + ".");
+            }
+            else
+            {
+                FailedCount++;
+                failedNames.Add(current.Mod.Name + " [" + current.Mod.PackageId + "]");
+                Log.Warning(
+                    "[Lilly Mod Manager] Workshop batch upload failed for " +
+                    current.Mod.PackageId + " (" + current.WorkshopId + "). " +
+                    resultDescription);
+            }
 
             current = null;
             StartNext();
@@ -610,13 +791,77 @@ namespace Lilly.IntegratedModManager
                 BindingFlags.NonPublic;
 
             return workshopType.GetMethods(flags).FirstOrDefault(
-                method => method.Name == "OnItemSubmitted" &&
-                    method.GetParameters().Length == 0);
+                method =>
+                {
+                    if (method.Name != "OnItemSubmitted")
+                        return false;
+
+                    ParameterInfo[] parameters = method.GetParameters();
+                    return parameters.Length >= 1 &&
+                        string.Equals(
+                            parameters[0].ParameterType.Name,
+                            "SubmitItemUpdateResult_t",
+                            StringComparison.Ordinal);
+                });
         }
 
-        private static void Postfix()
+        private static void Postfix(object[] __args)
         {
-            WorkshopBatchUpdateQueue.NotifyUploadCompleted();
+            string resultDescription;
+            bool succeeded = TryReadSubmissionResult(__args, out resultDescription);
+            WorkshopBatchUpdateQueue.NotifyUploadCompleted(
+                succeeded,
+                resultDescription);
+        }
+
+        private static bool TryReadSubmissionResult(
+            object[] arguments,
+            out string description)
+        {
+            description = "Steam submission result could not be verified; the upload version was not recorded.";
+            if (arguments == null || arguments.Length == 0 || arguments[0] == null)
+                return false;
+
+            try
+            {
+                object result = arguments[0];
+                Type resultType = result.GetType();
+                FieldInfo resultField = AccessTools.Field(resultType, "m_eResult");
+                object resultValue = resultField == null
+                    ? null
+                    : resultField.GetValue(result);
+
+                if (resultValue == null)
+                {
+                    PropertyInfo resultProperty = AccessTools.Property(resultType, "m_eResult");
+                    if (resultProperty != null)
+                        resultValue = resultProperty.GetValue(result, null);
+                }
+
+                if (resultValue == null)
+                {
+                    description = "SubmitItemUpdateResult_t did not expose m_eResult.";
+                    return false;
+                }
+
+                string resultText = resultValue.ToString();
+                bool ioFailure = false;
+                for (int i = 1; i < arguments.Length; i++)
+                {
+                    if (arguments[i] is bool && (bool)arguments[i])
+                        ioFailure = true;
+                }
+
+                description = "Steam result: " + resultText +
+                    (ioFailure ? "; I/O failure flag was set." : ".");
+                return string.Equals(resultText, "OK", StringComparison.OrdinalIgnoreCase) &&
+                    !ioFailure;
+            }
+            catch (Exception exception)
+            {
+                description = "Could not read the Steam submission result: " + exception.Message;
+                return false;
+            }
         }
     }
 }

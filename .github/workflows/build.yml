@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: RimWorldLilly/Lilly-Framework
-          ref: 9f0b507b9ceb5598ed70ca14e3f606a67d373e5e
+          ref: edc8fd2fcd275ae1332265629b8edb737611902b
           path: .build/Lilly-Framework
           persist-credentials: false
 

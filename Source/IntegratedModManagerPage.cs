@@ -230,6 +230,9 @@ foreach (ModMetaData mod in ModLister.AllInstalledMods)
 
 // 저장된 카테고리/모드 데이터에 없는 설치 모드 등록
 AddInstalledModsMissingFromPreset();
+WorkshopUploadTracker.RefreshStatuses(
+    ModLister.AllInstalledMods,
+    settings);
 
 // 변경된 데이터 저장
 PersistCategoryData();
@@ -946,6 +949,9 @@ private void RefreshInstalledModsIfNeeded()
 
     // 신규 설치와 기존 모드의 버전 변경을 모두 확인한다.
     bool dataChanged = AddInstalledModsMissingFromPreset();
+    WorkshopUploadTracker.RefreshStatuses(
+        ModLister.AllInstalledMods,
+        settings);
     if (!newModFound && !dataChanged)
         return;
 

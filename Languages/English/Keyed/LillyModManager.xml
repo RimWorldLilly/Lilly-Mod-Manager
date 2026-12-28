@@ -245,4 +245,6 @@
   <LMM_0241>Batch finished. Submission callbacks: {0}; failed to start: {1}.</LMM_0241>
   <LMM_0242>Steam is not initialized. Start RimWorld through Steam and try again.</LMM_0242>
   <LMM_0243>Close</LMM_0243>
+  <LMM_0244>Not uploaded</LMM_0244>
+  <LMM_0245>Local modVersion {0} is newer than the last uploaded version {1}. Workshop ID: {2}</LMM_0245>
 </LanguageData>

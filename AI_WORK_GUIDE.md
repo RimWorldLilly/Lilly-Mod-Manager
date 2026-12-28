@@ -130,6 +130,12 @@
 - 이 패치는 Steamworks 어셈블리 및 `SetItemDescription` 메서드를 Reflection으로 찾으므로 게임 프로젝트에 Steamworks DLL 참조를 추가하지 않는다.
 - 수정 시 신규 생성 경로에서 바닐라 설명문 설정을 중복 처리하지 않고, 업데이트 경로에서만 패치가 실행되는지 확인한다.
 
+### 게임 중 메뉴 버튼
+
+- 게임 중 메인 메뉴의 옵션 목록에 버튼을 추가할 때는 Lilly Framework 1.1.250 이상에서 `Lilly.Framework.UI.InGameMenuButtonRegistry.RegisterBefore`를 사용하고, 현재 언어의 `"Save".Translate().ToString()` 라벨 바로 앞에 Mod Manager를 등록한다.
+- Framework가 버튼 병합, 메뉴 열 너비, 목록 높이, 상단 확장(`TopExpansion`)과 초과 목록 스크롤을 소유한다. 기존 `MainMenuDrawer`에 별도 버튼을 그리는 코드는 구버전 Framework 호환 fallback으로만 남기고, Framework 등록 성공 시 표시하지 않는다.
+- 타이틀 화면의 `MainMenuButtonRegistry`와 게임 중 메뉴의 `InGameMenuButtonRegistry`는 서로 독립적인 등록부다.
+
 ### Mod Options - Workshop 일괄 갱신
 
 - 버튼은 게임 내 모드 옵션인 IntegratedModManagerMod.DoSettingsWindowContents에 둔다. Desktop EXE에는 추가하지 않는다.
@@ -140,6 +146,9 @@
 - 업로드는 RimWorld 1.7의 Verse.Steam.Workshop.BakeAndUpload(ModMetaData)를 재사용한다. 여러 항목은 동시에 호출하지 않고 Workshop.OnItemSubmitted 완료 콜백마다 다음 항목을 시작한다.
 - 후보 목록에서 PackageId, Workshop ID, 양쪽 버전을 먼저 보여주고 한 번의 명시적 확인 후 진행한다. 시작 실패 항목과 완료 콜백 수를 구분해 기록한다.
 - Steam Workshop 상세 정보 API에는 modVersion 비교에 사용할 로컬 About.xml 버전이 제공되지 않으므로, 설치된 Workshop 사본이 없을 때 서버 버전을 추측하지 않는다.
+- 업로드 성공 시 Steam 제출 결과의 `m_eResult == OK`와 I/O 실패 플래그를 확인한 뒤에만 Workshop ID별 마지막 업로드 `modVersion`을 ModSettings에 저장한다. 업로드 실패 또는 결과 판정 불가 시 기억값을 갱신하지 않는다.
+- 마지막 업로드 버전은 Workshop ID 문자열을 키로 저장한다. 기존 설치 기록이 없으면 같은 ID의 설치된 Workshop 사본 버전을 기준값으로 한 번 저장한다. 기록과 Workshop 사본이 모두 없으면 업로드 여부를 알 수 없으므로 미업로드 경고를 만들지 않는다.
+- 로컬 About.xml의 숫자 `modVersion`이 기억된 마지막 업로드 버전보다 높으면 게임 내 모드 목록 경고에서 `미업로드` 칩을 `필수 누락` 칩 바로 왼쪽에 표시한다. 툴팁에는 로컬 버전, 마지막 업로드 버전과 Workshop ID를 표시한다.
 
 ## 4. 사용자와 합의된 게임 UI/UX 규칙
 
