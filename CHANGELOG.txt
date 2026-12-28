@@ -1,3 +1,6 @@
+v5.10.618
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 v5.10.613
 - [메인 메뉴] Mod Manager 버튼을 타이틀 화면의 기본 Mods 버튼 바로 위로 이동.
 - [메인 메뉴] 옵션 영역을 확장하고 버튼 높이 30px, 간격 5px 및 세로 스크롤 적용.
