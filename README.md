@@ -50,6 +50,7 @@ Run `build.bat` on Windows with the .NET SDK 10 installed and Lilly Framework in
 ### 게임 내 모드 관리자
 
 메인 메뉴의 기본 타이틀 버튼 목록에서 Lilly Framework의 `MainMenuButtonRegistry.RegisterBefore`를 사용해 **모드 관리자** 버튼을 바닐라 **Mods** 버튼 바로 앞에 삽입합니다. 게임 중에는 Lilly Framework 1.1.268 이상에서 **Save** 바로 앞에 **모드 관리자** 버튼을 삽입하고, 등록 항목 높이만큼 메뉴 상단을 위로 확장해 기존 하단 위치를 유지합니다. 구버전 Framework에서는 모드 로드를 유지하고 오른쪽 링크 목록 아래의 기존 전용 버튼을 fallback으로 표시합니다.
+모드창 상단 검색 필터의 **미업로드**를 선택하면 마지막 업로드 버전보다 로컬 `modVersion`이 높은 모드만 표시합니다. 이 항목은 **필수 누락** 바로 왼쪽에 있습니다. 다른 필터와 함께 사용할 때는 상단의 AND/OR 선택을 따릅니다.
 
 
 - 모드를 Pre / Core / Normal / After-load 네 가지 카테고리로 분류합니다.

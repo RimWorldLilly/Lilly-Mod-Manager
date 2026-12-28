@@ -147,6 +147,7 @@ private float nextInstalledModRefreshTime;
         private bool filterUntagged;
         private bool filterUncategorized;
         private bool filterLoadOrderIssue;
+        private bool filterNotUploaded;
         private bool filterMissingRequired;
         private bool filterVersionMismatch;
         private bool filterLocal;
@@ -466,6 +467,7 @@ nextInstalledModRefreshTime =
             filterUntagged = false;
             filterUncategorized = false;
             filterLoadOrderIssue = false;
+            filterNotUploaded = false;
             filterMissingRequired = false;
             filterVersionMismatch = false;
             filterLocal = false;
@@ -949,10 +951,10 @@ private void RefreshInstalledModsIfNeeded()
 
     // 신규 설치와 기존 모드의 버전 변경을 모두 확인한다.
     bool dataChanged = AddInstalledModsMissingFromPreset();
-    WorkshopUploadTracker.RefreshStatuses(
+    bool uploadStatusesChanged = WorkshopUploadTracker.RefreshStatuses(
         ModLister.AllInstalledMods,
         settings);
-    if (!newModFound && !dataChanged)
+    if (!newModFound && !dataChanged && !uploadStatusesChanged)
         return;
 
     // 데이터 저장

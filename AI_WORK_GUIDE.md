@@ -287,3 +287,9 @@
 - Cache each category's result and scanned-state separately by PackageId and mod root.
 - Def presence is an existence check, not a count: lazily enumerate `Defs` directories and XML files, inspect only direct children of each XML root, and stop at the first element ending in `Def` or `Defs`.
 - Use `XmlReader` for the Def existence check rather than loading full XML documents into `XmlDocument`. Do not materialize all recursive directory/file paths into arrays when the scan can return early.
+
+### Workshop 미업로드 목록 필터
+
+- 마지막 업로드 버전보다 로컬 modVersion이 높은 모드는 모드창 상단 검색 필터의 `미업로드`로 찾는다. 이 체크 항목은 `필수 누락` 바로 왼쪽에 둔다.
+- `미업로드`를 켜면 업로드가 필요한 로컬 모드만 표시된다. 다른 필터와 함께 사용할 때는 기존 AND/OR 선택을 따른다.
+- 목록 필터는 조회 기능이다. 실제 업로드는 모드 옵션의 Workshop 일괄 갱신 기능에서 별도로 수행한다.

@@ -600,7 +600,7 @@ namespace Lilly.IntegratedModManager
                 {
                     return filterActive || filterInactive || filterSubscribed ||
                         filterUntagged || filterUncategorized || filterLoadOrderIssue ||
-                        filterMissingRequired || filterVersionMismatch || filterLocal ||
+                        filterNotUploaded || filterMissingRequired || filterVersionMismatch || filterLocal ||
                         filterWorkshop || filterOfficial || filterNoFolder ||
                         filterHarmonyPatch || filterXmlPatch || filterAddsDefs;
                 }
@@ -649,6 +649,12 @@ namespace Lilly.IntegratedModManager
                     {
                         selectedCount++;
                         if (GetModRowIssue(mod) == ModRowIssue.LoadOrder) matchedCount++;
+                        else if (filterUseAnd) return false;
+                    }
+                    if (filterNotUploaded)
+                    {
+                        selectedCount++;
+                        if (WorkshopUploadTracker.IsPendingUpload(mod)) matchedCount++;
                         else if (filterUseAnd) return false;
                     }
                     if (filterMissingRequired)

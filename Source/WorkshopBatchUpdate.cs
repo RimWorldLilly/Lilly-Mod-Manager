@@ -38,21 +38,22 @@ namespace Lilly.IntegratedModManager
         private static readonly Dictionary<string, string> PendingTooltips =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        internal static bool TryGetPendingTooltip(ModMetaData mod, out string tooltip)
+        internal static bool IsPendingUpload(ModMetaData mod)
         {
-            tooltip = null;
             return mod != null &&
                 !mod.PackageId.NullOrEmpty() &&
-                PendingTooltips.TryGetValue(mod.PackageId, out tooltip);
+                PendingTooltips.ContainsKey(mod.PackageId);
         }
 
-        internal static void RefreshStatuses(
+        internal static bool RefreshStatuses(
             IEnumerable<ModMetaData> installedMods,
             IntegratedModManagerSettings settings)
         {
+            Dictionary<string, string> previousStatuses =
+                new Dictionary<string, string>(PendingTooltips, StringComparer.OrdinalIgnoreCase);
             PendingTooltips.Clear();
             if (settings == null || installedMods == null)
-                return;
+                return previousStatuses.Count > 0;
 
             List<ModMetaData> mods = installedMods
                 .Where(mod => mod != null)
@@ -131,6 +132,19 @@ namespace Lilly.IntegratedModManager
 
             if (settingsChanged && IntegratedModManagerMod.Instance != null)
                 IntegratedModManagerMod.Instance.WriteSettings();
+
+            if (previousStatuses.Count != PendingTooltips.Count)
+                return true;
+
+            foreach (KeyValuePair<string, string> status in PendingTooltips)
+            {
+                string previousTooltip;
+                if (!previousStatuses.TryGetValue(status.Key, out previousTooltip) ||
+                    !string.Equals(previousTooltip, status.Value, StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
         }
 
         internal static void RecordSuccessfulUpload(WorkshopBatchUpdateCandidate candidate)
@@ -149,7 +163,6 @@ namespace Lilly.IntegratedModManager
                     candidate.WorkshopId, candidate.LocalVersion))
                     IntegratedModManagerMod.Instance.WriteSettings();
 
-                RefreshStatuses(ModLister.AllInstalledMods, settings);
             }
             catch (Exception exception)
             {
