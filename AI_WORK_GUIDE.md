@@ -132,8 +132,8 @@
 
 ### 게임 중 메뉴 버튼
 
-- 게임 중 메인 메뉴의 옵션 목록에 버튼을 추가할 때는 Lilly Framework 1.1.250 이상에서 `Lilly.Framework.UI.InGameMenuButtonRegistry.RegisterBefore`를 사용하고, 현재 언어의 `"Save".Translate().ToString()` 라벨 바로 앞에 Mod Manager를 등록한다.
-- Framework가 버튼 병합, 메뉴 열 너비, 목록 높이, 상단 확장(`TopExpansion`)과 초과 목록 스크롤을 소유한다. 기존 `MainMenuDrawer`에 별도 버튼을 그리는 코드는 구버전 Framework 호환 fallback으로만 남기고, Framework 등록 성공 시 표시하지 않는다.
+- 게임 중 메인 메뉴의 옵션 목록에 버튼을 추가할 때는 Lilly Framework 1.1.268 이상에서 `Lilly.Framework.UI.InGameMenuButtonRegistry.ExpandUpwardForRegisteredButtons = true`로 설정한 뒤, 현재 언어의 `"Save".Translate().ToString()` 라벨 바로 앞에 Mod Manager를 등록한다.
+- Framework가 버튼 병합, 메뉴 열 너비, 등록 항목 높이만큼의 상단 확장과 기존 하단 정렬, 초과 목록 스크롤을 소유한다. 기본 하향 확장 동작은 유지되며 LMM만 상향 확장을 명시적으로 활성화한다. 기존 `MainMenuDrawer`에 별도 버튼을 그리는 코드는 구버전 Framework 호환 fallback으로만 남기고, Framework 등록 성공 시 표시하지 않는다.
 - 타이틀 화면의 `MainMenuButtonRegistry`와 게임 중 메뉴의 `InGameMenuButtonRegistry`는 서로 독립적인 등록부다.
 
 ### Mod Options - Workshop 일괄 갱신

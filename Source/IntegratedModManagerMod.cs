@@ -101,6 +101,10 @@ namespace Lilly.IntegratedModManager
 
         private static void RegisterInGameMenuButton(string label)
         {
+            PropertyInfo upwardExpansionProperty = null;
+            object previousExpansionValue = null;
+            bool hasPreviousExpansionValue = false;
+
             try
             {
                 Type registryType = typeof(MainMenuButtonRegistry).Assembly.GetType(
@@ -120,16 +124,27 @@ namespace Lilly.IntegratedModManager
                             typeof(Func<bool>),
                             typeof(Func<bool>)
                         });
+                upwardExpansionProperty = registryType == null
+                    ? null
+                    : registryType.GetProperty(
+                        "ExpandUpwardForRegisteredButtons",
+                        BindingFlags.Public | BindingFlags.Static);
 
-                if (registerBefore == null)
+                if (registerBefore == null ||
+                    upwardExpansionProperty == null ||
+                    !upwardExpansionProperty.CanWrite)
                 {
                     Log.Warning(
-                        "[Lilly Mod Manager] Lilly Framework does not provide " +
-                        "InGameMenuButtonRegistry.RegisterBefore. The legacy right-link " +
+                        "[Lilly Mod Manager] Lilly Framework does not provide the required " +
+                        "InGameMenuButtonRegistry upward-expansion API. The legacy right-link " +
                         "Mod Manager button will be used instead. Update Lilly Framework " +
-                        "to 1.1.250 or newer for the in-game menu button.");
+                        "to 1.1.268 or newer.");
                     return;
                 }
+
+                previousExpansionValue = upwardExpansionProperty.GetValue(null, null);
+                hasPreviousExpansionValue = true;
+                upwardExpansionProperty.SetValue(null, true, null);
 
                 Func<bool> isVisible = () =>
                     Current.ProgramState == ProgramState.Playing;
@@ -152,6 +167,24 @@ namespace Lilly.IntegratedModManager
             }
             catch (Exception exception)
             {
+                if (hasPreviousExpansionValue && upwardExpansionProperty != null)
+                {
+                    try
+                    {
+                        upwardExpansionProperty.SetValue(
+                            null,
+                            previousExpansionValue,
+                            null);
+                    }
+                    catch (Exception restoreException)
+                    {
+                        Log.Warning(
+                            "[Lilly Mod Manager] Could not restore the Framework in-game " +
+                            "menu expansion setting after registration failed: " +
+                            restoreException.Message);
+                    }
+                }
+
                 IsInGameMenuButtonRegistered = false;
                 Log.Warning(
                     "[Lilly Mod Manager] Could not register the Mod Manager button " +

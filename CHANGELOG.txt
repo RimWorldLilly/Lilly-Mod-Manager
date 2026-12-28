@@ -1,6 +1,10 @@
 v5.10.648
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 
+v5.10.649
+- [개선/게임 중 메뉴] Framework 1.1.268의 ExpandUpwardForRegisteredButtons를 활성화하고 Mod Manager를 첫 Save 항목 앞에 등록해 메뉴 최상단에 배치. 이전 Framework에서는 오른쪽 링크 버튼 fallback 유지.
+- [수정/업로드 결과] 업로드 진행 상태를 성공/실패 건수로 표시하도록 정리.
+
 v5.10.647
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 
