@@ -583,7 +583,6 @@ namespace Lilly.IntegratedModManager
     {
         private const float MainMenuExtraWidth = 60f;
         private const float MainMenuExtraHeight = 80f;
-        private const float MainMenuColumnWidth = 230f;
         private const float InGameButtonSpacing = 8f;
         private const float InGameButtonHeight = 42f;
 
