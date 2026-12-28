@@ -1,3 +1,6 @@
+v5.10.612
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 v5.10.611
 - [문서] About에 메인 메뉴·게임 내 Mod Manager 버튼 위치와 편집·적용·취소 절차를 한국어·영어로 추가
 - [버전] 기본 사용 안내 보완에 따른 PATCH 갱신
