@@ -74,7 +74,7 @@
 | 파일 | 주요 책임 |
 |---|---|
 | `IntegratedModManagerMod.cs` | 모드 진입, 초기화, 설정/ModSettings 관리 |
-| `IntegratedModManagerPatches.cs` | 메인 메뉴의 언어 선택 버튼 아래와 게임 중 메뉴 오른쪽 링크 목록 아래에 별도 모드 관리자 버튼 표시. 바닐라 메뉴 동작은 변경하지 않는다. |
+| `IntegratedModManagerPatches.cs` | 타이틀 기본 옵션 목록에 Mod Manager를 Mods 바로 위로 삽입하고, 확장·스크롤 메뉴를 렌더링한다. 게임 중에는 오른쪽 링크 목록 아래 버튼을 유지한다. Pawn Editor의 동일 타이틀 메뉴 패치와 중복 적용하지 않는다. |
 | `IntegratedModManagerPage.cs` | 메인 페이지 상태, 필드, `DoWindowContents`, 상단 상태 영역 및 화면 배치 |
 | `IntegratedModManagerPage.Rendering.cs` | 카테고리/태그/전체 모드 목록 행과 경고·태그 칩 렌더링 |
 | `IntegratedModManagerPage.DetailsRendering.cs` | 오른쪽 모드 정보 패널, 상세 정보 및 워크숍 미리보기 |
