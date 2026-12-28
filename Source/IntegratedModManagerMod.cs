@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Lilly.Framework.UI;
 using Verse;
 
 namespace Lilly.IntegratedModManager
@@ -15,6 +16,20 @@ namespace Lilly.IntegratedModManager
         {
             Instance = this;
             Settings = GetSettings<IntegratedModManagerSettings>();
+
+            string menuButtonLabel = ManagerTranslation.Get("LMM_0228");
+            if (menuButtonLabel.NullOrEmpty() || menuButtonLabel == "LMM_0228")
+                menuButtonLabel = "Mod Manager";
+
+            MainMenuButtonRegistry.Register(
+                id: "Lilly.ModManager.OpenManager",
+                label: menuButtonLabel,
+                action: IntegratedModManagerStartup.OpenModManager,
+                order: 100,
+                isVisible: () =>
+                    Current.ProgramState == ProgramState.Entry &&
+                    Current.Game == null);
+
             DesktopShortcut.Initialize(content.RootDir);
         }
 
