@@ -32,15 +32,41 @@ jobs:
           sparse-checkout: dll
           persist-credentials: false
 
+      - name: Check out Lilly Framework
+        uses: actions/checkout@v6
+        with:
+          repository: RimWorldLilly/Lilly-Framework
+          ref: main
+          path: .build/Lilly-Framework
+          persist-credentials: false
+
       - name: Set up .NET SDK 10
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
 
+      - name: Build Lilly Framework reference
+        shell: pwsh
+        run: |
+          $referenceRoot = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
+          dotnet build ".build/Lilly-Framework/Source/LillyFramework.csproj" --configuration Release --nologo `
+            "-p:GameRoot=$referenceRoot" `
+            "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')" `
+            "-p:FrameworkPath=$frameworkAssembly"
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          if (-not (Test-Path ".build/Lilly-Framework/Assemblies/Lilly.Framework.dll")) {
+            throw "Lilly Framework build did not create its assembly."
+          }
+
       - name: Build RimWorld 1.7 mod
         shell: pwsh
         run: |
           $referenceRoot = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
+          $frameworkAssembly = Join-Path $env:GITHUB_WORKSPACE ".build/Lilly-Framework/Assemblies/Lilly.Framework.dll"
           foreach ($file in @("Assembly-CSharp.dll", "UnityStubs.dll", "0Harmony.dll")) {
             if (-not (Test-Path (Join-Path $referenceRoot $file))) {
               throw "Missing reference DLL: $file"
