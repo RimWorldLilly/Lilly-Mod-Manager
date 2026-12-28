@@ -253,7 +253,7 @@ namespace Lilly.IntegratedModManager
                     localMod,
                     workshopId,
                     localVersion,
-                    workshopVersion));
+                    comparisonVersion));
             }
 
             return candidates

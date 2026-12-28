@@ -1,6 +1,6 @@
 # Lilly Integrated Mod Manager
 
-RimWorld 1.7 mod that registers a dedicated **Mod Manager** action immediately before the vanilla **Mods** option through Lilly Framework's main-menu button API (Framework 1.1.201 or newer). The Framework renders it in the same compact, scrollable column as the vanilla buttons. With an older Framework assembly, Mod Manager remains loadable and the button falls back to the end of the title-menu list with a warning. In the in-game menu, the manager remains available below the right-side link list. The original Mods action and other vanilla menu actions remain unchanged.
+RimWorld 1.7 mod that registers a dedicated **Mod Manager** action immediately before the vanilla **Mods** option through Lilly Framework's title-menu API. During gameplay, Lilly Framework 1.1.268 or newer inserts Mod Manager above the first **Save** option and shifts the menu top upward by the registered row height while preserving the original bottom edge. Older Framework assemblies keep the mod loadable and use the legacy button below the right-side link list. The original Mods action and other vanilla menu actions remain unchanged.
 
 ## Current features
 - Four categories: Pre/Core/Normal/After-load.
@@ -49,7 +49,7 @@ Run `build.bat` on Windows with the .NET SDK 10 installed and Lilly Framework in
 
 ### 게임 내 모드 관리자
 
-메인 메뉴의 기본 타이틀 버튼 목록에서 Lilly Framework 1.1.201 이상의 `MainMenuButtonRegistry.RegisterBefore`를 사용해 **모드 관리자** 버튼을 바닐라 **Mods** 버튼 바로 앞에 삽입합니다. Framework가 바닐라 버튼과 함께 버튼 크기 및 넘침 스크롤을 관리합니다. 구버전 Framework에서는 모드 로드를 유지하고 버튼을 타이틀 메뉴 목록 끝에 표시하며 경고를 기록합니다. 게임 중에는 오른쪽 링크 목록 아래의 전용 버튼을 유지합니다.
+메인 메뉴의 기본 타이틀 버튼 목록에서 Lilly Framework의 `MainMenuButtonRegistry.RegisterBefore`를 사용해 **모드 관리자** 버튼을 바닐라 **Mods** 버튼 바로 앞에 삽입합니다. 게임 중에는 Lilly Framework 1.1.268 이상에서 **Save** 바로 앞에 **모드 관리자** 버튼을 삽입하고, 등록 항목 높이만큼 메뉴 상단을 위로 확장해 기존 하단 위치를 유지합니다. 구버전 Framework에서는 모드 로드를 유지하고 오른쪽 링크 목록 아래의 기존 전용 버튼을 fallback으로 표시합니다.
 
 
 - 모드를 Pre / Core / Normal / After-load 네 가지 카테고리로 분류합니다.
