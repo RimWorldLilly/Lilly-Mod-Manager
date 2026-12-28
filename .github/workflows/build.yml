@@ -51,7 +51,7 @@ jobs:
           $referenceRoot = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
           dotnet build ".build/Lilly-Framework/Source/LillyFramework.csproj" --configuration Release --nologo `
             "-p:GameRoot=$referenceRoot" `
-            "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')" `
+            "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')"
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
