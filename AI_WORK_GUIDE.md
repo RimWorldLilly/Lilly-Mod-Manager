@@ -280,3 +280,10 @@
 - 게임 내 모드와 Desktop은 UI, 타깃 프레임워크, 빌드 방식이 다르다. 한쪽 구현을 다른 쪽에서 그대로 사용할 수 있다고 가정하지 않는다.
 - RimWorld 내부 API와 Harmony 시그니처는 게임 버전 및 참조 어셈블리에 따라 달라질 수 있다. 컴파일/런타임 오류가 있으면 실제 1.7 참조 어셈블리의 타입·메서드 시그니처를 확인한다.
 - 알 수 없는 API, 타입, 메서드, 번역 키, 파일 경로를 만들어내지 않는다. 필요하면 소스/어셈블리에서 확인하고, 확인되지 않은 것은 미확인이라고 기록한다.
+
+### Mod content filter performance
+
+- `ModContentFilter` checks Harmony, XML Patch, and Def presence independently. Requesting one filter must not trigger scans for the other categories.
+- Cache each category's result and scanned-state separately by PackageId and mod root.
+- Def presence is an existence check, not a count: lazily enumerate `Defs` directories and XML files, inspect only direct children of each XML root, and stop at the first element ending in `Def` or `Defs`.
+- Use `XmlReader` for the Def existence check rather than loading full XML documents into `XmlDocument`. Do not materialize all recursive directory/file paths into arrays when the scan can return early.

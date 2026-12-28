@@ -1,3 +1,6 @@
+v5.10.651
+- [개선/Def 필터 성능] Harmony, XML Patch, Def 검사를 필터별로 지연 실행하고 각각 결과를 따로 캐싱. Def는 첫 유효 항목만 스트리밍 확인하고 즉시 종료.
+
 v5.10.650
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
 
