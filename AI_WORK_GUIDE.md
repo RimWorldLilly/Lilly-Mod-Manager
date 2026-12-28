@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-타이틀 화면의 Mod Manager 버튼은 별도 좌표에 그리거나 `OptionListingUtility`를 직접 패치하지 않는다. `IntegratedModManagerMod` 초기화에서 `Lilly.Framework.UI.MainMenuButtonRegistry.Register`로 버튼을 등록하며, `isVisible` 조건은 타이틀 화면(`ProgramState.Entry`, `Current.Game == null`)으로 제한한다. Framework가 바닐라 기본 옵션 목록 뒤에 이 버튼을 추가하고, 기본 버튼 축소·열 폭·넘침 스크롤을 하나의 UI로 관리한다. 현재 공개 API는 소비자 버튼을 바닐라 기본 옵션 목록 끝에 추가하며 `Mods` 등 개별 바닐라 옵션 사이의 삽입 지점은 제공하지 않는다. `MainMenuDrawer.DoMainMenuControls` Harmony 패치는 게임 중(`ProgramState.Playing`) 오른쪽 링크 목록 아래에 표시하는 기존 버튼만 담당한다. Framework 의존성은 About.xml에 필수로 선언하고 프로젝트 빌드 시 `Lilly.Framework.dll`을 참조하되 배포 폴더에는 중복 복사하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+타이틀 화면의 Mod Manager 버튼은 별도 좌표에 그리거나 `OptionListingUtility`를 직접 패치하지 않는다. `IntegratedModManagerMod` 초기화에서 `Lilly.Framework.UI.MainMenuButtonRegistry.RegisterBefore`를 호출하고 대상 라벨로 `"Mods".Translate().ToString()`을 지정해 바닐라 Mods 옵션 바로 앞에 삽입한다. `isVisible` 조건은 타이틀 화면(`ProgramState.Entry`, `Current.Game == null`)으로 제한한다. Framework가 기본 버튼 축소·열 폭·넘침 스크롤과 삽입 위치를 함께 관리한다. 대상 표시 라벨을 찾지 못한 경우 Framework는 버튼을 기본 목록 끝에 추가한다. `MainMenuDrawer.DoMainMenuControls` Harmony 패치는 게임 중(`ProgramState.Playing`) 오른쪽 링크 목록 아래에 표시하는 기존 버튼만 담당한다. Framework 의존성은 About.xml에 필수로 선언하고 프로젝트 빌드 시 `Lilly.Framework.dll`을 참조하되 배포 폴더에는 중복 복사하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 

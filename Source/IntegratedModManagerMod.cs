@@ -21,7 +21,8 @@ namespace Lilly.IntegratedModManager
             if (menuButtonLabel.NullOrEmpty() || menuButtonLabel == "LMM_0228")
                 menuButtonLabel = "Mod Manager";
 
-            MainMenuButtonRegistry.Register(
+            MainMenuButtonRegistry.RegisterBefore(
+                "Mods".Translate().ToString(),
                 id: "Lilly.ModManager.OpenManager",
                 label: menuButtonLabel,
                 action: IntegratedModManagerStartup.OpenModManager,
