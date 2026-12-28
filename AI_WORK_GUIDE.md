@@ -12,7 +12,7 @@
 - 대상 게임: RimWorld 1.7
 - 게임 모드 언어: C#
 - 저장소에는 서로 별도로 빌드되는 두 프로그램이 있다.
-  1. RimWorld 게임 안에서 타이틀 메뉴의 기본 옵션 목록에 Mod Manager 버튼을 Mods 바로 위에 추가하고, 게임 중에는 오른쪽 링크 열 아래에도 버튼을 표시하는 모드
+  1. RimWorld 게임 안에서 Lilly Framework의 MainMenuButtonRegistry를 이용해 타이틀 기본 버튼 목록에 Mod Manager를 등록하고, 게임 중에는 오른쪽 링크 열 아래에도 버튼을 표시하는 모드
   2. 독립 실행형 Windows 데스크톱 앱(EXE)
 - 사용자는 한국어로 요구사항을 전달한다. 작업 설명, 변경 기록, 테스트 결과도 한국어로 보고한다.
 
@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-타이틀 화면의 기본 버튼 목록은 `OptionListingUtility.DrawOptionListing` Prefix에서 처리한다. `NewColony` 항목이 있는 기본 타이틀 옵션 목록만 대상으로 하며, `Mod Manager`를 바닐라 `Mods` 항목 바로 앞에 삽입한다. 기본 옵션 목록을 유지한 채 폭 230px, 버튼 최소 높이 30px, 항목 간격 5px의 세로 스크롤 영역에 그리므로 다른 모드가 같은 목록에 추가한 버튼도 함께 표시된다. `MainMenuDrawer.DoMainMenuControls(Rect, bool)` Prefix에서 기본 컨트롤 영역을 왼쪽으로 60px, 위쪽으로 최대 80px 확장하며, `MainMenuDrawer.webRect`를 X=247px로 이동해 오른쪽 링크 열과 겹치지 않게 한다. Pawn Editor의 `PawnEditorTitleSandbox.ExpandMainMenuControls` 및 `DrawMainMenuOptions` Prefix가 함께 활성화된 경우 Lilly Mod Manager는 영역/스크롤 렌더링을 중복 실행하지 않고 옵션만 `Mods` 앞에 삽입하여 Pawn Editor의 동일 스크롤 목록에서 함께 표시한다. 게임 중(`ProgramState.Playing`)에는 타이틀 옵션 목록이 없으므로 기존처럼 오른쪽 링크 목록(사운드트랙 항목 포함) 아래에 별도 버튼을 그린다. 이때 `MainMenuDrawer.webRect`와 `webBackgroundYMax` 비공개 static 필드를 Harmony `AccessTools.Field`로 읽어 실제 링크 열의 위치와 목록 높이를 기준으로 배치한다. 바닐라 메뉴 항목의 동작은 교체하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+타이틀 화면의 Mod Manager 버튼은 별도 좌표에 그리거나 `OptionListingUtility`를 직접 패치하지 않는다. `IntegratedModManagerMod` 초기화에서 `Lilly.Framework.UI.MainMenuButtonRegistry.Register`로 버튼을 등록하며, `isVisible` 조건은 타이틀 화면(`ProgramState.Entry`, `Current.Game == null`)으로 제한한다. Framework가 바닐라 기본 옵션 목록 뒤에 이 버튼을 추가하고, 기본 버튼 축소·열 폭·넘침 스크롤을 하나의 UI로 관리한다. 현재 공개 API는 소비자 버튼을 바닐라 기본 옵션 목록 끝에 추가하며 `Mods` 등 개별 바닐라 옵션 사이의 삽입 지점은 제공하지 않는다. `MainMenuDrawer.DoMainMenuControls` Harmony 패치는 게임 중(`ProgramState.Playing`) 오른쪽 링크 목록 아래에 표시하는 기존 버튼만 담당한다. Framework 의존성은 About.xml에 필수로 선언하고 프로젝트 빌드 시 `Lilly.Framework.dll`을 참조하되 배포 폴더에는 중복 복사하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 
@@ -74,7 +74,7 @@
 | 파일 | 주요 책임 |
 |---|---|
 | `IntegratedModManagerMod.cs` | 모드 진입, 초기화, 설정/ModSettings 관리 |
-| `IntegratedModManagerPatches.cs` | 타이틀 기본 옵션 목록에 Mod Manager를 Mods 바로 위로 삽입하고, 확장·스크롤 메뉴를 렌더링한다. 게임 중에는 오른쪽 링크 목록 아래 버튼을 유지한다. Pawn Editor의 동일 타이틀 메뉴 패치와 중복 적용하지 않는다. |
+| `IntegratedModManagerPatches.cs` | 게임 중 오른쪽 링크 목록 아래의 Mod Manager 버튼을 렌더링한다. 타이틀 버튼 목록과 레이아웃은 Lilly Framework의 `MainMenuButtonRegistry`가 소유한다. |
 | `IntegratedModManagerPage.cs` | 메인 페이지 상태, 필드, `DoWindowContents`, 상단 상태 영역 및 화면 배치 |
 | `IntegratedModManagerPage.Rendering.cs` | 카테고리/태그/전체 모드 목록 행과 경고·태그 칩 렌더링 |
 | `IntegratedModManagerPage.DetailsRendering.cs` | 오른쪽 모드 정보 패널, 상세 정보 및 워크숍 미리보기 |
