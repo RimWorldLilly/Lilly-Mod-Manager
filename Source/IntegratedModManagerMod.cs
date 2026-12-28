@@ -21,15 +21,76 @@ namespace Lilly.IntegratedModManager
             if (menuButtonLabel.NullOrEmpty() || menuButtonLabel == "LMM_0228")
                 menuButtonLabel = "Mod Manager";
 
-            MainMenuButtonRegistry.RegisterBefore(
-                "Mods".Translate().ToString(),
-                id: "Lilly.ModManager.OpenManager",
-                label: menuButtonLabel,
-                action: IntegratedModManagerStartup.OpenModManager,
-                order: 100,
-                isVisible: () =>
-                    Current.ProgramState == ProgramState.Entry &&
-                    Current.Game == null);
+            Func<bool> isVisible = () =>
+                Current.ProgramState == ProgramState.Entry &&
+                Current.Game == null;
+
+            // Keep compatibility with previously released Framework assemblies.
+            // RegisterBefore is discovered at runtime so older Framework builds can
+            // still load the Mod Manager and use the original append registration.
+            var registerBefore = typeof(MainMenuButtonRegistry).GetMethod(
+                "RegisterBefore",
+                new[]
+                {
+                    typeof(string),
+                    typeof(string),
+                    typeof(string),
+                    typeof(Action),
+                    typeof(string),
+                    typeof(int),
+                    typeof(Func<bool>),
+                    typeof(Func<bool>)
+                });
+
+            if (registerBefore != null)
+            {
+                try
+                {
+                    registerBefore.Invoke(
+                        null,
+                        new object[]
+                        {
+                            "Mods".Translate().ToString(),
+                            "Lilly.ModManager.OpenManager",
+                            menuButtonLabel,
+                            new Action(IntegratedModManagerStartup.OpenModManager),
+                            null,
+                            100,
+                            isVisible,
+                            null
+                        });
+                }
+                catch (Exception exception)
+                {
+                    Log.Warning(
+                        "[Lilly Mod Manager] Could not register before the vanilla Mods button. " +
+                        "Falling back to the end of the title menu. " + exception);
+                    MainMenuButtonRegistry.Register(
+                        "Lilly.ModManager.OpenManager",
+                        menuButtonLabel,
+                        IntegratedModManagerStartup.OpenModManager,
+                        null,
+                        100,
+                        isVisible,
+                        null);
+                }
+            }
+            else
+            {
+                Log.Warning(
+                    "[Lilly Mod Manager] The installed Lilly Framework does not provide " +
+                    "RegisterBefore (requires Framework 1.1.201 or newer). " +
+                    "Mod Manager will be appended to the title menu.");
+
+                MainMenuButtonRegistry.Register(
+                    "Lilly.ModManager.OpenManager",
+                    menuButtonLabel,
+                    IntegratedModManagerStartup.OpenModManager,
+                    null,
+                    100,
+                    isVisible,
+                    null);
+            }
 
             DesktopShortcut.Initialize(content.RootDir);
         }
