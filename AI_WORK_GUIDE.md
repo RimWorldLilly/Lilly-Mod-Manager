@@ -12,7 +12,7 @@
 - 대상 게임: RimWorld 1.7
 - 게임 모드 언어: C#
 - 저장소에는 서로 별도로 빌드되는 두 프로그램이 있다.
-  1. RimWorld 게임 안에서 메인 메뉴 오른쪽 링크 열의 언어 선택 버튼 아래에 별도 모드 관리자 버튼을 추가하는 모드
+  1. RimWorld 게임 안에서 타이틀 메뉴의 기본 옵션 목록에 Mod Manager 버튼을 Mods 바로 위에 추가하고, 게임 중에는 오른쪽 링크 열 아래에도 버튼을 표시하는 모드
   2. 독립 실행형 Windows 데스크톱 앱(EXE)
 - 사용자는 한국어로 요구사항을 전달한다. 작업 설명, 변경 기록, 테스트 결과도 한국어로 보고한다.
 
@@ -30,7 +30,7 @@
 - 적용 전후 비교창: `Source/ManagerApplyChangesDialog.cs`
 - 프리셋 불러오기 비교 흐름: `Source/ManagerPresetLoadDialog.cs`
 
-메뉴 버튼 패치는 `MainMenuDrawer.DoMainMenuControls(Rect, bool)`의 Postfix에서 처리한다. 메인 메뉴(`ProgramState.Entry`)에서는 오른쪽 링크 열의 실제 렌더링 높이(`webBackgroundYMax`)를 기준으로 언어 선택 버튼 아래에 간격을 둔 독립 패널과 버튼을 그린다. RimWorld 1.7 원본 구현 기준으로 링크 열의 X 오프셋은 187px, 폭은 145px이며, 언어 선택 버튼은 `webBackgroundYMax + 10px` 위치에서 높이 50px로 표시된다. 모드 관리자 버튼은 언어 선택 버튼 아래 28px 간격의 별도 패널에 표시한다. 버튼 위치는 고정 화면 좌표가 아니라 `webBackgroundYMax`에서 계산하며, 패널 배경으로 영역을 시각적으로 분리한다. 게임 중(`ProgramState.Playing`)에는 언어 선택 버튼이 없으므로 오른쪽 링크 목록(사운드트랙 항목 포함) 아래에 별도 버튼을 그린다. 이때 `MainMenuDrawer.webRect`와 `webBackgroundYMax` 비공개 static 필드를 Harmony `AccessTools.Field`로 읽어 실제 링크 열의 위치와 목록 높이를 기준으로 배치한다. 바닐라 왼쪽 메뉴의 `Mods` 항목 목록이나 게임 중 저장/불러오기/설정/종료 동작은 수정하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
+타이틀 화면의 기본 버튼 목록은 `OptionListingUtility.DrawOptionListing` Prefix에서 처리한다. `NewColony` 항목이 있는 기본 타이틀 옵션 목록만 대상으로 하며, `Mod Manager`를 바닐라 `Mods` 항목 바로 앞에 삽입한다. 기본 옵션 목록을 유지한 채 폭 230px, 버튼 최소 높이 30px, 항목 간격 5px의 세로 스크롤 영역에 그리므로 다른 모드가 같은 목록에 추가한 버튼도 함께 표시된다. `MainMenuDrawer.DoMainMenuControls(Rect, bool)` Prefix에서 기본 컨트롤 영역을 왼쪽으로 60px, 위쪽으로 최대 80px 확장하며, `MainMenuDrawer.webRect`를 X=247px로 이동해 오른쪽 링크 열과 겹치지 않게 한다. Pawn Editor의 `PawnEditorTitleSandbox.ExpandMainMenuControls` 및 `DrawMainMenuOptions` Prefix가 함께 활성화된 경우 Lilly Mod Manager는 영역/스크롤 렌더링을 중복 실행하지 않고 옵션만 `Mods` 앞에 삽입하여 Pawn Editor의 동일 스크롤 목록에서 함께 표시한다. 게임 중(`ProgramState.Playing`)에는 타이틀 옵션 목록이 없으므로 기존처럼 오른쪽 링크 목록(사운드트랙 항목 포함) 아래에 별도 버튼을 그린다. 이때 `MainMenuDrawer.webRect`와 `webBackgroundYMax` 비공개 static 필드를 Harmony `AccessTools.Field`로 읽어 실제 링크 열의 위치와 목록 높이를 기준으로 배치한다. 바닐라 메뉴 항목의 동작은 교체하지 않는다. 게임 내 UI는 여러 `partial class IntegratedModManagerPage` 파일로 분리되어 있다. 기능을 수정할 때 단일 파일만 보고 구현을 추정하지 말고, 호출부·데이터 계산부·화면 렌더링부를 함께 확인한다.
 
 ### 2.2 Windows 데스크톱 앱
 
