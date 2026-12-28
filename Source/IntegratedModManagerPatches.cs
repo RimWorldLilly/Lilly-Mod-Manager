@@ -13,6 +13,11 @@ namespace Lilly.IntegratedModManager
     [StaticConstructorOnStartup]
     internal static class IntegratedModManagerStartup
     {
+        // ModLister.RebuildModList reparses every installed mod's About.xml.
+        // Do this at most once per game process; the game's startup already
+        // initializes the same list, and repeated rebuilds can spam XML errors.
+        private static bool hasRefreshedModListThisSession;
+
         static IntegratedModManagerStartup()
         {
             new Harmony("Lilly.IntegratedModManager")
@@ -22,8 +27,14 @@ namespace Lilly.IntegratedModManager
         // 메인 메뉴의 별도 모드 관리자 버튼에서 호출한다.
         internal static void OpenModManager()
         {
-            // 관리자 화면을 열기 전에 설치/구독 모드 목록을 갱신한다.
-            RefreshModList();
+            // 첫 진입에서만 설치/구독 목록을 다시 확인한다.
+            // 이후 열기 동작은 같은 세션의 ModLister 목록을 재사용한다.
+            if (!hasRefreshedModListThisSession)
+            {
+                hasRefreshedModListThisSession = true;
+                RefreshModList();
+            }
+
             Find.WindowStack.Add(new IntegratedModManagerPage());
         }
 
@@ -513,6 +524,9 @@ namespace Lilly.IntegratedModManager
     [HarmonyPatch]
     internal static class Log_Error_XmlStringDeserialization_Patch
     {
+        private static readonly HashSet<string> reportedFailures =
+            new HashSet<string>(StringComparer.Ordinal);
+
         private static IEnumerable<MethodBase> TargetMethods()
         {
             const BindingFlags flags =
@@ -537,16 +551,26 @@ namespace Lilly.IntegratedModManager
             if (!ModMetaDataTraceContext.IsStringDeserializationFailure(__args))
                 return true;
 
-            Log.Warning(
-                "[Lilly Mod Manager] XML 문자열 역직렬화 오류 감지." +
-                Environment.NewLine +
-                ModMetaDataTraceContext.Describe() +
-                Environment.NewLine +
-                ModMetaDataTraceContext.DescribeXmlContext() +
-                Environment.NewLine +
-                "원본 Log.Error 인자:" +
-                Environment.NewLine +
-                ModMetaDataTraceContext.DescribeLogArguments(__args));
+            string modContext = ModMetaDataTraceContext.Describe();
+            string xmlContext = ModMetaDataTraceContext.DescribeXmlContext();
+            string logArguments = ModMetaDataTraceContext.DescribeLogArguments(__args);
+            string diagnosticKey = modContext + Environment.NewLine +
+                xmlContext + Environment.NewLine + logArguments;
+
+            // 같은 모드/XML 노드에서 반복된 동일 예외는 첫 진단만 남긴다.
+            if (reportedFailures.Add(diagnosticKey))
+            {
+                Log.Warning(
+                    "[Lilly Mod Manager] XML 문자열 역직렬화 오류 감지(동일 오류는 세션당 1회 기록)." +
+                    Environment.NewLine +
+                    modContext +
+                    Environment.NewLine +
+                    xmlContext +
+                    Environment.NewLine +
+                    "원본 Log.Error 인자:" +
+                    Environment.NewLine +
+                    logArguments);
+            }
 
             // 해당 System.String 역직렬화 오류만 원본 Error 로그 출력을 대체한다.
             return false;
