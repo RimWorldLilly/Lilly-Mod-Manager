@@ -1,3 +1,6 @@
+v5.10.654
+- [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+
 v5.10.653
 - [수정/미업로드 필터] 작성자 이름 및 PackageId 접두사 제한 제거. 유효한 PublishedFileId.txt와 숫자 버전이 있는 모든 로컬 모드를 미업로드 판정 대상으로 포함.
 
