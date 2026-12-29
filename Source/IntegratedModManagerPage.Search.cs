@@ -22,6 +22,7 @@ namespace Lilly.IntegratedModManager
                     const float clearButtonWidth = 24f;
                     const float searchScopeWidth = 82f;
                     const float gap = 3f;
+                    const float separatorSlotWidth = 7f;
                     const float checkboxHeight = 28f;
         
                     Widgets.Label(new Rect(rect.x, rect.y, labelWidth, checkboxHeight),
@@ -57,8 +58,11 @@ namespace Lilly.IntegratedModManager
         
                     float andWidth = Text.CalcSize(ManagerTranslation.Get("LMM_0140")).x + 18f;
                     float orWidth = Text.CalcSize(ManagerTranslation.Get("LMM_0141")).x + 18f;
+                    // Each filter gets a visible separator slot. The final separator also
+                    // separates the checkbox filters from the AND/OR matching mode.
                     float filterGroupWidth = filterWidths.Sum() +
-                        gap * (filterWidths.Length - 1) + gap + andWidth + orWidth;
+                        (gap + separatorSlotWidth) * filterWidths.Length +
+                        gap + andWidth + gap + orWidth;
                     float searchX = rect.x + labelWidth;
                     // 검색어 유무와 관계없이 TextField의 Rect를 고정해 IMGUI control ID가 바뀌지 않게 한다.
                     float searchWidth = Mathf.Min(300f, Mathf.Max(60f,
@@ -95,62 +99,72 @@ namespace Lilly.IntegratedModManager
                     
                     float filterX = scopeX + searchScopeWidth + gap;
                     bool filtersChanged = false;
+
+                    void AdvanceFilter(float itemWidth)
+                    {
+                        float separatorX = filterX + itemWidth + gap +
+                            separatorSlotWidth * 0.5f;
+                        Widgets.DrawBoxSolid(
+                            new Rect(separatorX, rect.y + 7f, 1f, checkboxHeight - 14f),
+                            new Color(0.48f, 0.48f, 0.48f, 0.9f));
+                        filterX = separatorX + separatorSlotWidth * 0.5f;
+                    }
                     bool activeChanged = DrawFilterCheckbox(ref filterActive, filterLabels[0],
                         new Rect(filterX, rect.y, filterWidths[0], checkboxHeight));
                     filtersChanged |= activeChanged;
-                    filterX += filterWidths[0] + gap;
+                    AdvanceFilter(filterWidths[0]);
                     bool inactiveChanged = DrawFilterCheckbox(ref filterInactive, filterLabels[1],
                         new Rect(filterX, rect.y, filterWidths[1], checkboxHeight));
                     filtersChanged |= inactiveChanged;
-                    filterX += filterWidths[1] + gap;
+                    AdvanceFilter(filterWidths[1]);
                     filtersChanged |= DrawFilterCheckbox(ref filterSubscribed, filterLabels[2],
                         new Rect(filterX, rect.y, filterWidths[2], checkboxHeight));
-                    filterX += filterWidths[2] + gap;
+                    AdvanceFilter(filterWidths[2]);
                     filtersChanged |= DrawFilterCheckbox(ref filterUntagged, filterLabels[3],
                         new Rect(filterX, rect.y, filterWidths[3], checkboxHeight));
-                    filterX += filterWidths[3] + gap;
+                    AdvanceFilter(filterWidths[3]);
                     filtersChanged |= DrawFilterCheckbox(ref filterUncategorized, filterLabels[4],
                         new Rect(filterX, rect.y, filterWidths[4], checkboxHeight));
-                    filterX += filterWidths[4] + gap;
+                    AdvanceFilter(filterWidths[4]);
                     filtersChanged |= DrawFilterCheckbox(ref filterLoadOrderIssue, filterLabels[5],
                         new Rect(filterX, rect.y, filterWidths[5], checkboxHeight));
-                    filterX += filterWidths[5] + gap;
+                    AdvanceFilter(filterWidths[5]);
                     filtersChanged |= DrawFilterCheckbox(ref filterNotUploaded, filterLabels[6],
                         new Rect(filterX, rect.y, filterWidths[6], checkboxHeight));
-                    filterX += filterWidths[6] + gap;
+                    AdvanceFilter(filterWidths[6]);
                     filtersChanged |= DrawFilterCheckbox(ref filterMissingRequired, filterLabels[7],
                         new Rect(filterX, rect.y, filterWidths[7], checkboxHeight));
-                    filterX += filterWidths[7] + gap;
+                    AdvanceFilter(filterWidths[7]);
                     filtersChanged |= DrawFilterCheckbox(ref filterVersionMismatch, filterLabels[8],
                         new Rect(filterX, rect.y, filterWidths[8], checkboxHeight));
-                    filterX += filterWidths[8] + gap;
+                    AdvanceFilter(filterWidths[8]);
                     filtersChanged |= DrawFilterCheckbox(ref filterLocal, filterLabels[9],
                         new Rect(filterX, rect.y, filterWidths[9], checkboxHeight));
-                    filterX += filterWidths[9] + gap;
+                    AdvanceFilter(filterWidths[9]);
                     filtersChanged |= DrawFilterCheckbox(ref filterWorkshop, filterLabels[10],
                         new Rect(filterX, rect.y, filterWidths[10], checkboxHeight));
-                    filterX += filterWidths[10] + gap;
+                    AdvanceFilter(filterWidths[10]);
                     filtersChanged |= DrawFilterCheckbox(ref filterOfficial, filterLabels[11],
                         new Rect(filterX, rect.y, filterWidths[11], checkboxHeight));
-                    filterX += filterWidths[11] + gap;
+                    AdvanceFilter(filterWidths[11]);
                     filtersChanged |= DrawFilterCheckbox(ref filterNoFolder, filterLabels[12],
                         new Rect(filterX, rect.y, filterWidths[12], checkboxHeight));
-                    filterX += filterWidths[12] + gap;
+                    AdvanceFilter(filterWidths[12]);
                     filtersChanged |= DrawFilterCheckbox(ref filterHarmonyPatch, filterLabels[13],
                         new Rect(filterX, rect.y, filterWidths[13], checkboxHeight));
-                    filterX += filterWidths[13] + gap;
+                    AdvanceFilter(filterWidths[13]);
                     filtersChanged |= DrawFilterCheckbox(ref filterXmlPatch, filterLabels[14],
                         new Rect(filterX, rect.y, filterWidths[14], checkboxHeight));
-                    filterX += filterWidths[14] + gap;
+                    AdvanceFilter(filterWidths[14]);
                     filtersChanged |= DrawFilterCheckbox(ref filterAddsDefs, filterLabels[15],
                         new Rect(filterX, rect.y, filterWidths[15], checkboxHeight));
-                    filterX += filterWidths[15] + gap;
+                    AdvanceFilter(filterWidths[15]);
         
                     bool priorFilterUseAnd = filterUseAnd;
                     if (Widgets.RadioButtonLabeled(new Rect(filterX, rect.y, andWidth, checkboxHeight),
                         ManagerTranslation.Get("LMM_0140"), filterUseAnd))
                         filterUseAnd = true;
-                    filterX += andWidth;
+                    filterX += andWidth + gap;
                     if (Widgets.RadioButtonLabeled(new Rect(filterX, rect.y, orWidth, checkboxHeight),
                         ManagerTranslation.Get("LMM_0141"), !filterUseAnd))
                         filterUseAnd = false;
