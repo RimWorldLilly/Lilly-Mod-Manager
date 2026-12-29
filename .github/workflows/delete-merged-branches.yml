@@ -1,0 +1,51 @@
+name: Delete merged PR branches
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - closed
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup-merged-branches:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the merged branch and previously merged branches
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+
+          branches=()
+          if [[ "$HEAD_REPO" == "$GITHUB_REPOSITORY" && "$HEAD_REF" != "main" ]]; then
+            branches+=("$HEAD_REF")
+          fi
+
+          # Clean up branches left behind by earlier merged pull requests.
+          branches+=(
+            "feature/title-menu-scroll-layout"
+            "fix/main-menu-button-disappearing"
+            "fix/top-filter-checkbox-layout-20261229"
+          )
+
+          for branch in "${branches[@]}"; do
+            if [[ "$branch" == "main" ]]; then
+              echo "Skipping the default branch."
+              continue
+            fi
+
+            echo "Deleting merged branch: $branch"
+            if gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"; then
+              echo "Deleted: $branch"
+            else
+              echo "::warning::Could not delete $branch; it may already be absent or protected."
+            fi
+          done
