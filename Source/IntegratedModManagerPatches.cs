@@ -578,7 +578,7 @@ namespace Lilly.IntegratedModManager
         }
     }
 
-    // 동일 PackageId 중복은 RimWorld가 후속 사본을 무시하는 진단이므로 Error 대신 Warning으로 분류한다.
+// 동일 PackageId 중복은 RimWorld가 후속 사본을 무시하는 진단이므로 Error 대신 Warning으로 분류한다.
 // 중복 PackageId와 설치 경로가 포함된 원본 인자를 보존한다.
 [HarmonyPatch]
 internal static class Log_Error_DuplicatePackageId_Patch
