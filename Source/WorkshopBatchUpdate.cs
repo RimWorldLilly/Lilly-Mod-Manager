@@ -86,8 +86,7 @@ namespace Lilly.IntegratedModManager
                 if (localMod.OnSteamWorkshop ||
                     localMod.Official ||
                     localMod.RootDir == null ||
-                    localMod.PackageId.NullOrEmpty() ||
-                    !WorkshopBatchUpdateScanner.IsOwnedMod(localMod))
+                    localMod.PackageId.NullOrEmpty())
                     continue;
 
                 ulong workshopId =
