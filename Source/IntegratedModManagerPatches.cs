@@ -578,7 +578,85 @@ namespace Lilly.IntegratedModManager
         }
     }
 
-    // 타이틀 화면의 버튼은 Lilly Framework의 MainMenuButtonRegistry가
+// 동일 PackageId 중복은 RimWorld가 후속 사본을 무시하는 진단이므로 Error 대신 Warning으로 분류한다.
+// 중복 PackageId와 설치 경로가 포함된 원본 인자를 보존한다.
+[HarmonyPatch]
+internal static class Log_Error_DuplicatePackageId_Patch
+{
+    private const string DuplicateMessage =
+        "Tried loading mod with the same packageId multiple times";
+
+    private static readonly HashSet<string> ReportedMessages =
+        new HashSet<string>(StringComparer.Ordinal);
+
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        const BindingFlags flags =
+            BindingFlags.Static |
+            BindingFlags.Public |
+            BindingFlags.NonPublic;
+
+        foreach (MethodInfo method in typeof(Log).GetMethods(flags))
+        {
+            if (method.Name != "Error")
+                continue;
+
+            ParameterInfo[] parameters = method.GetParameters();
+            if (parameters.Length > 0 &&
+                parameters[0].ParameterType == typeof(string))
+                yield return method;
+        }
+    }
+
+    [HarmonyPriority(Priority.First)]
+    private static bool Prefix(object[] __args)
+    {
+        // Log.Error의 모든 오버로드 중 첫 인자가 string인 메서드만 대상으로 한다.
+        // 다른 인자의 ToString()을 무조건 호출하지 않아 일반 Error 로그에는 부작용이 없다.
+        string message = __args != null && __args.Length > 0
+            ? __args[0] as string
+            : null;
+
+        if (message == null ||
+            message.IndexOf(DuplicateMessage, StringComparison.OrdinalIgnoreCase) < 0)
+            return true;
+
+        string logArguments;
+        try
+        {
+            logArguments = ModMetaDataTraceContext.DescribeLogArguments(__args);
+        }
+        catch (Exception exception)
+        {
+            // 진단 정보 수집이 실패하면 원본 Error 로그를 그대로 출력한다.
+            Log.Warning(
+                "[Lilly Mod Manager] 중복 PackageId 로그의 원본 인자 수집 실패: " +
+                exception.GetType().Name);
+            return true;
+        }
+
+        string diagnosticKey = message + Environment.NewLine + logArguments;
+        lock (ReportedMessages)
+        {
+            // RefreshModList 반복 실행 중 같은 중복 진단은 세션당 한 번만 기록한다.
+            if (!ReportedMessages.Add(diagnosticKey))
+                return false;
+        }
+
+        Log.Warning(
+            "[Lilly Mod Manager] 동일 PackageId를 가진 모드가 여러 경로에서 발견되었습니다. " +
+            "RimWorld는 중복 사본을 로드하지 않고 하나를 무시합니다." +
+            Environment.NewLine +
+            "원본 진단 정보(중복 PackageId 및 설치 경로):" +
+            Environment.NewLine +
+            logArguments);
+
+        // 이 특정 중복 PackageId 메시지만 원본 Error 출력으로 전달하지 않는다.
+        return false;
+    }
+}
+
+// 타이틀 화면의 버튼은 Lilly Framework의 MainMenuButtonRegistry가
 // 바닐라 기본 옵션 목록과 함께 렌더링한다. 이 패치는 게임 중 전용 버튼만 유지한다.
 [HarmonyPatch(typeof(RimWorld.MainMenuDrawer), "DoMainMenuControls")]
 internal static class MainMenuDrawer_InGameModManagerButton_Patch
