@@ -6,6 +6,7 @@ v5.10.656
 
 v5.10.655
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.
+- [수정/중복 PackageId 로그] 동일 PackageId 중복 안내를 Error 대신 Warning으로 표시하고, 원본 PackageId 및 설치 경로를 보존. 반복 진단 로그는 세션당 1회로 제한.
 
 v5.10.654
 - [빌드] GitHub Actions Release 빌드 DLL 갱신 및 Assemblies 반영.

@@ -178,6 +178,7 @@
 - 로드 순서 오류 대상은 활성 구성의 `LoadAfter`/의존 요구 및 `LoadBefore` 제약을 비교해 `loadOrderIssuePackageIds`에 저장한다.
 - 오류 카운터는 현재 목록 검색어나 화면 필터가 아니라 전체 설치 모드/관리자 활성 상태를 기준으로 재계산한다.
 - 충돌 건수에는 활성 `ModIncompatibility` 충돌 모드 수와 동일 `PackageId`를 가진 설치 모드 그룹 수가 포함된다.
+- `Verse.Log.Error`의 `Tried loading mod with the same packageId multiple times` 메시지만 Warning으로 재분류한다. 원본 인자의 PackageId와 설치 경로를 보존하며, 동일 진단은 세션당 한 번만 기록한다. RimWorld의 중복 로딩 처리 자체는 변경하지 않는다.
 
 ### 5.2 메인창 상단 오류 버튼
 
