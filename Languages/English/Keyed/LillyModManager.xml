@@ -247,4 +247,9 @@
   <LMM_0243>Close</LMM_0243>
   <LMM_0244>Not uploaded</LMM_0244>
   <LMM_0245>Local modVersion {0} is newer than the last uploaded version {1}. Workshop ID: {2}</LMM_0245>
+  <LMM_0246>Refresh</LMM_0246>
+  <LMM_0247>Automatically refresh mod list</LMM_0247>
+  <LMM_0248>Rebuilds the Workshop subscription and installed-mod lists every 10 seconds while the manager is open. This rereads every installed mod's About.xml and may cause delays with large mod lists. Turning this off disables automatic refresh only; the bottom Refresh button remains available.</LMM_0248>
+  <LMM_0249>The mod list was refreshed.</LMM_0249>
+  <LMM_0250>Mod-list refresh failed. Check the log.</LMM_0250>
 </LanguageData>

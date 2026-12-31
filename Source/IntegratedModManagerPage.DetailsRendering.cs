@@ -674,7 +674,7 @@ namespace Lilly.IntegratedModManager
         private void DrawBottomButtons(Rect rect)
                         {
                             float gap = 5f;
-                            float buttonWidth = (rect.width - gap * 11f) / 12f;
+                            float buttonWidth = (rect.width - gap * 12f) / 13f;
                             float x = rect.x;
                             string modeLabel = tagMode ? ManagerTranslation.Get("LMM_0075") : ManagerTranslation.Get("LMM_0080");
                             if (Widgets.ButtonText(new Rect(x, rect.y, buttonWidth, rect.height), modeLabel))
@@ -693,6 +693,12 @@ namespace Lilly.IntegratedModManager
 
                             if (Widgets.ButtonText(new Rect(x, rect.y, buttonWidth, rect.height), ManagerTranslation.Get("LMM_0067")))
                                 SortAllCategories();
+                            x += buttonWidth + gap;
+
+                            if (Widgets.ButtonText(
+                                new Rect(x, rect.y, buttonWidth, rect.height),
+                                ManagerTranslation.Get("LMM_0246")))
+                                RefreshInstalledModsManually();
                             x += buttonWidth + gap;
 
                             if (Widgets.ButtonText(new Rect(x, rect.y, buttonWidth, rect.height), ManagerTranslation.Get("LMM_0185")))

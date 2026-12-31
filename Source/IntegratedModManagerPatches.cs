@@ -14,8 +14,8 @@ namespace Lilly.IntegratedModManager
     internal static class IntegratedModManagerStartup
     {
         // ModLister.RebuildModList reparses every installed mod's About.xml.
-        // Do this at most once per game process; the game's startup already
-        // initializes the same list, and repeated rebuilds can spam XML errors.
+        // The first manager opening refreshes once; later full refreshes are
+        // controlled by the user's automatic-refresh option or the manual button.
         private static bool hasRefreshedModListThisSession;
 
         static IntegratedModManagerStartup()

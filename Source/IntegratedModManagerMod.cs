@@ -219,6 +219,23 @@ namespace Lilly.IntegratedModManager
                 changed = true;
             }
 
+            bool autoRefreshMods = Settings.AutoRefreshMods;
+            UnityEngine.Rect autoRefreshRect =
+                new UnityEngine.Rect(x, y, inRect.width, 30f);
+            Widgets.CheckboxLabeled(
+                autoRefreshRect,
+                ManagerTranslation.Get("LMM_0247"),
+                ref autoRefreshMods);
+            TooltipHandler.TipRegion(
+                autoRefreshRect,
+                ManagerTranslation.Get("LMM_0248"));
+            y += 36f;
+            if (autoRefreshMods != Settings.AutoRefreshMods)
+            {
+                Settings.AutoRefreshMods = autoRefreshMods;
+                changed = true;
+            }
+
             bool autoTagNewMods = Settings.AutoTagNewMods;
             Widgets.CheckboxLabeled(
                 new UnityEngine.Rect(x, y, inRect.width, 30f),
@@ -276,6 +293,7 @@ namespace Lilly.IntegratedModManager
             new List<WorkshopUploadVersionRecord>();
         public bool AutoTagNewMods = true;
         public bool AutoTagUpdatedMods = true;
+        public bool AutoRefreshMods = true;
         public bool UseImprovedLayout = false;
         public bool ShowCategoryOrderNumber = true;
         public int CategoryLabelOrder = 0;
@@ -285,6 +303,7 @@ namespace Lilly.IntegratedModManager
             base.ExposeData();
             Scribe_Values.Look(ref AutoTagNewMods, "autoTagNewMods", true);
             Scribe_Values.Look(ref AutoTagUpdatedMods, "autoTagUpdatedMods", true);
+            Scribe_Values.Look(ref AutoRefreshMods, "autoRefreshMods", true);
             Scribe_Values.Look(ref UseImprovedLayout, "useImprovedLayout", false);
             Scribe_Values.Look(ref ShowCategoryOrderNumber, "showCategoryOrderNumber", true);
             Scribe_Values.Look(ref CategoryLabelOrder, "categoryLabelOrder", 0);

@@ -132,11 +132,11 @@ namespace Lilly.IntegratedModManager
         private string primarySelectedPackageId;
         
 
-        // 새 모드 검색 간격 (초)
-private const float InstalledModRefreshInterval = 10f;
+        // 전체 모드 목록 자동 새로고침 간격(초)
+        private const float InstalledModRefreshInterval = 10f;
 
-// 다음 모드 검색 시간
-private float nextInstalledModRefreshTime;
+        // 다음 자동 새로고침 시간
+        private float nextInstalledModRefreshTime;
         private int lastSelectedIndex = -1;
         private string currentFolderId;
         private string searchText = "";
@@ -913,67 +913,83 @@ private void SavePresetsToSettings()
 
 
 
-// 게임 도중 새로 설치된 모드 검색
-// 게임 도중 새로 설치된 모드 검색
-private void RefreshInstalledModsIfNeeded()
-{
-    // 15초마다 검색
-    if (Time.realtimeSinceStartup < nextInstalledModRefreshTime)
-        return;
+// 자동 새로고침은 모드 옵션에서 끌 수 있다. 수동 갱신은 이 설정과 무관하게 동작한다.
+        private void RefreshInstalledModsIfNeeded()
+        {
+            if (!settings.AutoRefreshMods ||
+                Time.realtimeSinceStartup < nextInstalledModRefreshTime)
+                return;
 
-    nextInstalledModRefreshTime =
-        Time.realtimeSinceStartup + InstalledModRefreshInterval;
+            nextInstalledModRefreshTime =
+                Time.realtimeSinceStartup + InstalledModRefreshInterval;
+            RefreshInstalledMods(showFeedback: false);
+        }
 
-    // 기존 모드 목록 기억
-    HashSet<string> previousPackageIds =
-        new HashSet<string>(
-            modsByPackageId.Keys,
-            StringComparer.OrdinalIgnoreCase);
+        private void RefreshInstalledModsManually()
+        {
+            nextInstalledModRefreshTime =
+                Time.realtimeSinceStartup + InstalledModRefreshInterval;
+            RefreshInstalledMods(showFeedback: true);
+        }
 
-    // RimWorld가 현재 보유한 설치 모드 목록을 다시 수집한다.
-    // WorkshopItems/ModLister 전체 재구성은 모든 About.xml을 재파싱하므로
-    // 주기 검사에서는 실행하지 않는다. 전체 갱신은 세션 최초 진입 시 1회만 한다.
-    modsByPackageId.Clear();
-    workshopPublishedFileIdCache.Clear();
+        private void RefreshInstalledMods(bool showFeedback)
+        {
+            // WorkshopItems와 ModLister를 다시 구성해 설치/구독 목록과 About.xml 메타데이터를 갱신한다.
+            bool refreshSucceeded = IntegratedModManagerStartup.RefreshModList();
 
-    bool newModFound = false;
+            HashSet<string> previousPackageIds =
+                new HashSet<string>(
+                    modsByPackageId.Keys,
+                    StringComparer.OrdinalIgnoreCase);
 
-    foreach (ModMetaData mod in ModLister.AllInstalledMods)
-    {
-        if (mod == null || mod.PackageId.NullOrEmpty())
-            continue;
+            modsByPackageId.Clear();
+            workshopPublishedFileIdCache.Clear();
 
-        modsByPackageId[mod.PackageId] = mod;
+            bool newModFound = false;
+            foreach (ModMetaData mod in ModLister.AllInstalledMods)
+            {
+                if (mod == null || mod.PackageId.NullOrEmpty())
+                    continue;
 
-        if (!previousPackageIds.Contains(mod.PackageId))
-            newModFound = true;
-    }
+                modsByPackageId[mod.PackageId] = mod;
+                if (!previousPackageIds.Contains(mod.PackageId))
+                    newModFound = true;
+            }
 
-    // 신규 설치와 기존 모드의 버전 변경을 모두 확인한다.
-    bool dataChanged = AddInstalledModsMissingFromPreset();
-    bool uploadStatusesChanged = WorkshopUploadTracker.RefreshStatuses(
-        ModLister.AllInstalledMods,
-        settings);
-    if (!newModFound && !dataChanged && !uploadStatusesChanged)
-        return;
+            // 신규 모드와 기존 모드의 버전 변경을 모두 확인한다.
+            bool dataChanged = AddInstalledModsMissingFromPreset();
+            bool uploadStatusesChanged = WorkshopUploadTracker.RefreshStatuses(
+                ModLister.AllInstalledMods,
+                settings);
 
-    // 데이터 저장
-    PersistCategoryData();
-    PersistTagData();
+            if (newModFound || dataChanged || uploadStatusesChanged)
+            {
+                PersistCategoryData();
+                PersistTagData();
+            }
 
-    // 현재 화면 갱신
-    RefreshVisibleMods();
+            // PackageId가 같아도 About.xml 메타데이터가 바뀔 수 있으므로 항상 화면을 다시 계산한다.
+            RefreshVisibleMods();
 
-    if (newModFound)
-    {
-        Messages.Message(
-            "새로운 모드가 목록에 추가되었습니다.",
-            MessageTypeDefOf.PositiveEvent);
-    }
-}
+            if (newModFound && !showFeedback)
+            {
+                Messages.Message(
+                    "새로운 모드가 목록에 추가되었습니다.",
+                    MessageTypeDefOf.PositiveEvent);
+            }
+
+            if (showFeedback)
+            {
+                Messages.Message(
+                    ManagerTranslation.Get(refreshSucceeded ? "LMM_0249" : "LMM_0250"),
+                    refreshSucceeded
+                        ? MessageTypeDefOf.PositiveEvent
+                        : MessageTypeDefOf.RejectInput);
+            }
+        }
 
 
-private int GetActiveCount(ManagerCategoryData category)
+        private int GetActiveCount(ManagerCategoryData category)
 {
     if (category == null || category.ModIds == null)
         return 0;
