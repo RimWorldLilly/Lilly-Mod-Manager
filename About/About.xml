@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
   <name>Lilly - Mod Manager</name>
   <author>Lilly</author>
@@ -64,5 +64,5 @@ Copyright holder: Copyright (C) 2026 Lilly
 License: GNU General Public License v3.0 only (GPL-3.0-only)
 Full license text: https://github.com/RimWorldLilly/Lilly-Mod-Manager/blob/main/LICENSE
 ]]></description>
-  <modVersion IgnoreIfNoMatchingField="True">5.10.660</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">5.10.661</modVersion>
 </ModMetaData>
