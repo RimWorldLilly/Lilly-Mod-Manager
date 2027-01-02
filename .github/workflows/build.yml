@@ -20,12 +20,46 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out mod repository
+        if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: true
 
+      - name: Check whether committed DLLs match the latest C# sources
+        id: build_check
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sourceCommit = (git log -1 --format=%H HEAD -- ':(glob)**/*.cs')
+          if ($LASTEXITCODE -ne 0) { throw "Could not find the latest C# source commit." }
+          $sourceCommit = if ($sourceCommit) { $sourceCommit.Trim() } else { "" }
+          $dllPaths = @(
+            "Assemblies/Lilly.IntegratedModManager.dll"
+          )
+          $shouldBuild = [string]::IsNullOrWhiteSpace($sourceCommit)
+          foreach ($dllPath in $dllPaths) {
+            if ($shouldBuild) { break }
+            if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) { Write-Host "Missing compiled output: $dllPath"; $shouldBuild = $true; break }
+            $dllCommit = (git log -1 --format=%H HEAD -- $dllPath)
+            if ($LASTEXITCODE -ne 0) { throw "Could not find the latest commit for $dllPath." }
+            $dllCommit = if ($dllCommit) { $dllCommit.Trim() } else { "" }
+            if ([string]::IsNullOrWhiteSpace($dllCommit)) { Write-Host "No committed build history for $dllPath"; $shouldBuild = $true; break }
+            git merge-base --is-ancestor $sourceCommit $dllCommit
+            $ancestorExitCode = $LASTEXITCODE
+            if ($ancestorExitCode -eq 1) { Write-Host "C# sources are newer than $dllPath"; $shouldBuild = $true; break }
+            if ($ancestorExitCode -ne 0) { throw "Could not compare source and DLL history for $dllPath (exit $ancestorExitCode)." }
+          }
+          if ($shouldBuild) {
+            Write-Host "A build is required."
+            Add-Content -Path $env:GITHUB_OUTPUT -Value "should_build=true" -Encoding utf8
+          } else {
+            Write-Host "All committed DLLs were built at or after the latest C# source commit. Skipping compilation."
+            Add-Content -Path $env:GITHUB_OUTPUT -Value "should_build=false" -Encoding utf8
+          }
       - name: Check out RimWorldModBase reference DLLs
+        if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         uses: actions/checkout@v6
         with:
           repository: RimWorldLilly/RimWorldModBase
@@ -35,6 +69,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out Lilly Framework
+        if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         uses: actions/checkout@v6
         with:
           repository: RimWorldLilly/Lilly-Framework
@@ -43,11 +78,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up .NET SDK 10
+        if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
 
       - name: Build Lilly Framework reference
+        if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         shell: pwsh
         run: |
           $referenceRoot = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
@@ -63,6 +100,7 @@ jobs:
           }
 
       - name: Build RimWorld 1.7 mod
+        if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         shell: pwsh
         run: |
           $referenceRoot = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
@@ -87,6 +125,7 @@ jobs:
           }
 
       - name: Commit built DLL and keep version metadata in sync
+        if: github.event_name != 'push' || steps.build_check.outputs.should_build == 'true'
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
